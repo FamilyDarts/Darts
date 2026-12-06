@@ -3,6 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Darts Pot">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#090c18">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>🎯 Family World Darts Pot 2026/27</title>
 <script>try{var t=localStorage.getItem('darts-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <style>
@@ -401,6 +408,7 @@
   </div>
   <div class="msg" id="linkStatus" style="margin:0 0 10px"></div>
   <div class="msg" id="cloudStatus" style="margin:0 0 10px"></div>
+  <div class="msg" id="loginsBox" style="margin:0 0 10px"></div>
   <div class="row" style="margin-bottom:4px"><button class="ghost" onclick="linkBackup()">Choose backup folder</button><button class="ghost" onclick="backupNow(true)">Back up now</button></div>
   <div class="msg" id="bkStatus" style="margin:0 0 10px"></div>
   <div class="msg" style="margin:0 0 10px">Save <b>darts-pot-data.json</b> in the shared OneDrive folder. Everyone opens this page in Chrome or Edge and links that same file. Changes are written to it automatically and picked up by everyone else every few seconds. Try not to edit at exactly the same moment as someone else.</div>
@@ -1867,61 +1875,174 @@ async function initLink(){
   setInterval(pollFile,6000);
 }
 
-/* ---------- Online sync (Firebase Firestore) ---------- */
+/* ---------- Online sync + sign-in (Firebase) ---------- */
 const FBCFG={apiKey:"AIzaSyD3nbIu9S8aijCaQy5aQ02yZPwQ3tM1rwk",authDomain:"darts-81a9c.firebaseapp.com",projectId:"darts-81a9c",storageBucket:"darts-81a9c.firebasestorage.app",messagingSenderId:"987032782458",appId:"1:987032782458:web:d0ca04bb187c3553249dc3"};
-let cloud={on:false,state:'off',rev:0,db:null,fs:null,ref:null,unsub:null,busy:false,again:false,last:'',err:''};
-try{cloud.on=localStorage.getItem('darts-cloud')==='1'}catch(e){}
+const FBV='https://www.gstatic.com/firebasejs/10.14.1/';
+const ADMIN_EMAIL='admin@dartspot.example.com';
+const slugOf=n=>String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'x';
+const emailOf=(n,v)=>slugOf(n)+(v>1?'-'+v:'')+'@dartspot.example.com';
+const HOSTED=/^https?:$/.test(location.protocol);
+let cloud={on:false,state:'off',rev:0,sdk:null,db:null,au:null,ref:null,unsubs:[],busy:false,again:false,last:'',err:'',picks:{},pub:{names:[],logins:{},uids:{},vers:{}},deferred:null,defRender:false};
+let me={in:false,admin:false,name:'',slug:''};
+let MOB=(window.innerWidth<700)||location.hash==='#m';
+try{const v=localStorage.getItem('darts-cloud');cloud.on=(v==='1')||(v===null&&HOSTED)}catch(e){cloud.on=HOSTED}
+function applyMob(){document.body.classList.toggle('mob',!!MOB)}
+applyMob();
 function cloudStatus(){
-  const el=document.getElementById('cloudStatus');if(!el)return;
+  const el=document.getElementById('cloudStatus');
   let t;
   if(!cloud.on)t='Online sync is off. <button class="small" onclick="cloudToggle(true)">Turn on</button>';
-  else if(cloud.state==='ok')t='☁️ Online sync <b>on</b> · '+esc(cloud.last||'connected')+' <button class="small ghost" onclick="cloudToggle(false)">Turn off</button>';
+  else if(cloud.state==='ok')t='☁️ Online sync <b>on</b> as <b>'+(me.admin?'Admin':esc(me.name))+'</b> · '+esc(cloud.last||'connected')+' <button class="small ghost" onclick="cloudToggle(false)">Turn off</button> <button class="small ghost" onclick="cloudSignOut()">Sign out</button>';
   else if(cloud.state==='connecting')t='☁️ Connecting…';
+  else if(cloud.state==='login')t='☁️ Not signed in. <button class="small" onclick="showLogin()">Sign in</button>';
   else t='⚠️ Online sync problem: '+esc(cloud.err||'unknown')+' <button class="small" onclick="cloudToggle(true)">Retry</button>';
-  el.innerHTML=t;
+  if(el)el.innerHTML=t;
+  const lb=document.getElementById('loginsBox');
+  if(lb){
+    if(me.admin&&cloud.state==='ok'){
+      const people=[...S.names.map(n=>[n,'family']),...S.otherPlayers.map(n=>[n,'other'])];
+      lb.innerHTML='<b>Player logins</b> <span class="msg" style="margin:0">– each person signs in with their name + a 6-digit PIN you set</span>'+people.map(([n,k])=>{const has=!!cloud.pub.logins[n];return `<div class="row" style="margin:4px 0;align-items:center"><span style="min-width:120px">${esc(n)} <small class="msg" style="margin:0">${k}</small></span><span>${has?'✅ login set':'—'}</span><button class="small ${has?'ghost':''}" onclick="adminMakeLogin('${jsq(esc(n))}')">${has?'Reset PIN':'Create login'}</button></div>`}).join('');
+    }else lb.innerHTML='';
+  }
 }
 function cloudPayload(){const {ui,...rest}=S;return JSON.stringify(rest)}
+function cloudFail(e){cloud.state='error';cloud.err=(e&&e.code||e&&e.message||String(e)).toString().slice(0,120);cloudStatus()}
+async function loadPublic(){
+  try{const s=await cloud.sdk.fs.getDoc(cloud.sdk.fs.doc(cloud.db,'pot','public'));
+    if(s.exists()){const d=s.data();cloud.pub={names:d.names||[],logins:d.logins||{},uids:d.uids||{},vers:d.vers||{}}}}catch(e){}
+}
+async function publishPublic(){
+  const p=cloud.pub;p.names=Object.keys(p.logins).sort();
+  try{await cloud.sdk.fs.setDoc(cloud.sdk.fs.doc(cloud.db,'pot','public'),{names:p.names,logins:p.logins,uids:p.uids,vers:p.vers,updated:new Date().toISOString()})}catch(e){cloudFail(e)}
+}
 async function cloudInit(){
   cloud.state='connecting';cloudStatus();
   try{
-    const B='https://www.gstatic.com/firebasejs/10.14.1/';
-    const [app,auth,fs]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
-    const a=app.initializeApp(FBCFG);
-    const au=auth.getAuth(a);
-    if(!au.currentUser)await auth.signInAnonymously(au);
-    cloud.fs=fs;cloud.db=fs.getFirestore(a);cloud.ref=fs.doc(cloud.db,'pot','main');
-    const snap=await fs.getDoc(cloud.ref);
-    if(!snap.exists()){await cloudPush(true)}
-    else{
-      const d=snap.data();
-      if(d.rev>cloud.rev){
-        if(d.json!==cloudPayload()&&cloud.rev===0&&!confirm('Online data already exists.\n\nOK = load the ONLINE version onto this device\nCancel = overwrite online with THIS device'))await cloudPush(true);
-        else cloudAdopt(d);
-      }
+    if(!cloud.sdk){
+      const [app,auth,fs]=await Promise.all([import(FBV+'firebase-app.js'),import(FBV+'firebase-auth.js'),import(FBV+'firebase-firestore.js')]);
+      const a=app.initializeApp(FBCFG);
+      cloud.sdk={app,auth,fs};cloud.au=auth.getAuth(a);cloud.db=fs.getFirestore(a);
     }
-    cloud.unsub=fs.onSnapshot(cloud.ref,s=>{
-      if(!s.exists()||s.metadata.hasPendingWrites)return;
-      const d=s.data();
-      if(d.rev>cloud.rev&&d.json!==cloudPayload()){
-        const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)){cloud.deferred=d;return}
-        cloudAdopt(d);render()}
-      else if(d.rev>cloud.rev)cloud.rev=d.rev;
-    });
-    cloud.state='ok';cloud.err='';
-  }catch(e){cloud.state='error';cloud.err=(e&&e.code||e&&e.message||String(e)).toString().slice(0,120)}
-  cloudStatus();
+    await new Promise(res=>{const u=cloud.sdk.auth.onAuthStateChanged(cloud.au,()=>{u();res()})});
+    const usr=cloud.au.currentUser;
+    if(!usr||!usr.email){cloud.state='login';await loadPublic();showLogin();cloudStatus();return}
+    await cloudStart(usr);
+  }catch(e){cloudFail(e)}
+}
+function showLogin(msg){
+  let o=document.getElementById('loginOv');
+  if(!o){o=document.createElement('div');o.id='loginOv';document.body.appendChild(o)}
+  let last='';try{last=localStorage.getItem('darts-lastname')||''}catch(e){}
+  const names=[...cloud.pub.names,'Admin'];
+  o.innerHTML=`<div class="lbox"><div class="lt">🎯 Darts Pot</div><div class="ls">Sign in with your name and PIN</div>
+  <label>Name</label><select id="lgName">${names.map(n=>`<option ${n===last?'selected':''}>${esc(n)}</option>`).join('')}</select>
+  <label>PIN</label><input id="lgPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" onkeydown="if(event.key==='Enter')doLogin()">
+  <button onclick="doLogin()">Sign in</button>
+  <div id="lgMsg" class="lmsg">${msg?esc(msg):''}</div>
+  ${location.hash==='#setup'?'<button class="ghost" onclick="doSetupAdmin()">First time: create the Admin login with this PIN</button>':''}
+  ${HOSTED?'':'<a href="#" onclick="workOffline();return false">Work offline on this device</a>'}</div>`;
+  o.style.display='flex';
+}
+function hideLogin(){const o=document.getElementById('loginOv');if(o)o.style.display='none'}
+function workOffline(){hideLogin();cloudToggle(false)}
+async function doLogin(){
+  const name=document.getElementById('lgName').value,pin=document.getElementById('lgPin').value,msg=document.getElementById('lgMsg');
+  if(!pin){msg.textContent='Enter your PIN';return}
+  msg.textContent='Signing in…';
+  const email=name==='Admin'?ADMIN_EMAIL:(cloud.pub.logins[name]||emailOf(name));
+  try{
+    const cred=await cloud.sdk.auth.signInWithEmailAndPassword(cloud.au,email,pin);
+    try{localStorage.setItem('darts-lastname',name)}catch(e){}
+    await cloudStart(cred.user);
+  }catch(e){msg.textContent=(e&&/network/i.test(e.code||''))?'No connection – try again':'Wrong name or PIN'}
+}
+async function doSetupAdmin(){
+  const pin=document.getElementById('lgPin').value,msg=document.getElementById('lgMsg');
+  if(!/^\d{6,}$/.test(pin)){msg.textContent='Choose a PIN of at least 6 digits first';return}
+  try{const cred=await cloud.sdk.auth.createUserWithEmailAndPassword(cloud.au,ADMIN_EMAIL,pin);await cloudStart(cred.user)}
+  catch(e){msg.textContent=(e&&e.code==='auth/email-already-in-use')?'Admin login already exists – sign in as Admin instead':'Could not create: '+(e.code||e.message)}
+}
+async function cloudSignOut(){
+  try{cloud.unsubs.forEach(u=>u());cloud.unsubs=[];await cloud.sdk.auth.signOut(cloud.au)}catch(e){}
+  location.reload();
+}
+async function cloudStart(usr){
+  const fs=cloud.sdk.fs;
+  me={in:true,admin:usr.email===ADMIN_EMAIL,name:'',slug:''};
+  if(!me.admin){
+    const r=await fs.getDoc(fs.doc(cloud.db,'roster',usr.uid));
+    if(!r.exists()){await cloud.sdk.auth.signOut(cloud.au);me.in=false;cloud.state='login';showLogin('Your login is not set up yet – ask Paul.');return}
+    me.name=r.data().name;me.slug=r.data().slug;
+  }else await loadPublic();
+  MOB=!me.admin||window.innerWidth<700||location.hash==='#m';applyMob();
+  hideLogin();
+  cloud.ref=fs.doc(cloud.db,'pot','main');
+  const snap=await fs.getDoc(cloud.ref);
+  if(!snap.exists()){if(me.admin)await cloudPush(true)}
+  else{
+    const d=snap.data();
+    if(d.rev>cloud.rev){
+      if(me.admin&&d.json!==cloudPayload()&&cloud.rev===0&&!confirm('Online data already exists.\n\nOK = load the ONLINE version onto this device\nCancel = overwrite online with what is on THIS device'))await cloudPush(true);
+      else cloudAdopt(d);
+    }
+  }
+  cloud.unsubs.forEach(u=>u());cloud.unsubs=[];
+  cloud.unsubs.push(fs.onSnapshot(fs.collection(cloud.db,'picks'),qs=>{
+    qs.docChanges().forEach(c=>{if(c.type==='removed')delete cloud.picks[c.doc.id];else cloud.picks[c.doc.id]=c.doc.data()});
+    overlayPicks(true);
+  },e=>cloudFail(e)));
+  cloud.unsubs.push(fs.onSnapshot(cloud.ref,s=>{
+    if(!s.exists()||s.metadata.hasPendingWrites)return;
+    const d=s.data();
+    if(d.rev>cloud.rev&&d.json!==cloudPayload()){
+      const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)){cloud.deferred=d;return}
+      cloudAdopt(d);render()}
+    else if(d.rev>cloud.rev)cloud.rev=d.rev;
+  },e=>cloudFail(e)));
+  cloud.state='ok';cloud.err='';cloud.last='connected '+nowT();
+  cloudStatus();render();
 }
 function cloudAdopt(d){
   let st;try{st=JSON.parse(d.json)}catch(e){return}
   if(!(st&&st.names&&st.matches))return;
-  adopt({state:st,rev:fileRev});cloud.rev=d.rev;cloud.last='updated '+nowT();cloudStatus();
+  adopt({state:st,rev:fileRev});cloud.rev=d.rev;cloud.last='updated '+nowT();
+  try{overlayPicks(false)}catch(e){}
+  cloudStatus();
 }
+function pickAllowedAt(m,t){
+  if(S.lockPicks===false||m.unlock||!m.sessionId)return true;
+  const x=S.sessions.find(q=>q.id===m.sessionId);if(!x)return true;
+  return t<Date.parse(x.date+'T'+x.time.padStart(5,'0')+':00Z');
+}
+function overlayPicks(rr){
+  let ch=false;
+  Object.values(cloud.picks).forEach(doc=>{
+    const n=doc&&doc.name;if(!n||!doc.p)return;
+    const fam=S.names.includes(n);
+    Object.keys(doc.p).forEach(mid=>{
+      const e=doc.p[mid],m=S.matches.find(x=>x.id===mid);
+      if(!m||m.done||m.void||!e||!Array.isArray(e.v))return;
+      m.pt=m.pt||{};
+      if(!(e.t>(m.pt[n]||0)))return;
+      if(!pickAllowedAt(m,e.t))return;
+      const v=e.v.map(x=>x||'');
+      if(fam){if(!m.entrants[n])return;m.picks[n]=v[0]||'';if(v.length>1){m.extra=m.extra||{};m.extra[n]=v.slice(1)}}
+      else{if(!namedIn(m).includes(n))return;m.opicks=m.opicks||{};m.opicks[n]=v}
+      m.pt[n]=e.t;ch=true;
+    });
+  });
+  if(!ch)return;
+  if(me.admin){noHist=true;try{save()}finally{noHist=false}}
+  else{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  if(rr)renderSoon();
+}
+function renderSoon(){const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)){cloud.defRender=true;return}render()}
 async function cloudPush(force){
-  if(!cloud.on||!cloud.ref)return;
+  if(!cloud.on||!cloud.ref||!me.admin)return;
   if(cloud.busy){cloud.again=true;return}
   cloud.busy=true;
   try{
-    const fs=cloud.fs,json=cloudPayload();
+    const fs=cloud.sdk.fs,json=cloudPayload();
     const res=await fs.runTransaction(cloud.db,async tx=>{
       const s=await tx.get(cloud.ref);const cur=s.exists()?s.data():null;
       if(cur&&cur.rev>cloud.rev&&!force)return {conflict:cur};
@@ -1930,22 +2051,178 @@ async function cloudPush(force){
       return {rev};
     });
     if(res.conflict){
-      if(confirm('Online data was changed by someone else since you last synced.\n\nOK = overwrite online with YOUR version\nCancel = load THEIR version (your latest change is lost)')){cloud.busy=false;return cloudPush(true)}
+      if(confirm('Online data was changed from another device since you last synced.\n\nOK = overwrite online with YOUR version\nCancel = load THEIR version (your latest change is lost)')){cloud.busy=false;return cloudPush(true)}
       cloudAdopt(res.conflict);render();
     }else{cloud.rev=res.rev;cloud.last='saved '+nowT()}
     cloud.state='ok';
-  }catch(e){cloud.state='error';cloud.err=(e&&e.code||e&&e.message||String(e)).toString().slice(0,120)}
+  }catch(e){cloudFail(e)}
   cloud.busy=false;cloudStatus();
   if(cloud.again){cloud.again=false;cloudPush()}
 }
 let cloudTimer=null;
-function queueCloud(){if(!cloud.on)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>cloudPush(),600)}
+function queueCloud(){if(!cloud.on||!me.admin)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>cloudPush(),600)}
 async function cloudToggle(on){
   cloud.on=on;try{localStorage.setItem('darts-cloud',on?'1':'0')}catch(e){}
   if(on){await cloudInit()}
-  else{try{cloud.unsub&&cloud.unsub()}catch(e){}cloud.unsub=null;cloud.ref=null;cloud.state='off';cloudStatus()}
+  else{try{cloud.unsubs.forEach(u=>u())}catch(e){}cloud.unsubs=[];cloud.ref=null;cloud.state='off';me={in:false,admin:false,name:'',slug:''};MOB=window.innerWidth<700||location.hash==='#m';applyMob();cloudStatus();render()}
 }
-setInterval(()=>{if(cloud.deferred){const a=document.activeElement;if(!(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))){const d=cloud.deferred;cloud.deferred=null;if(d.rev>cloud.rev){cloudAdopt(d);render()}}}},3000);
+async function adminMakeLogin(name){
+  if(!me.admin){alert('Sign in as Admin first');return}
+  const pin=prompt('Choose a 6-digit PIN for '+name+'.\nTell them the PIN: they use it with their name to sign in.');
+  if(pin===null)return;
+  if(!/^\d{6}$/.test(pin)){alert('The PIN must be exactly 6 digits');return}
+  const {app,auth,fs}=cloud.sdk,p=cloud.pub,ver=(p.vers[name]||0)+1,email=emailOf(name,ver);
+  let sec;
+  try{
+    sec=app.initializeApp(FBCFG,'sec'+Date.now());const sa=auth.getAuth(sec);
+    const cred=await auth.createUserWithEmailAndPassword(sa,email,pin);
+    const uid=cred.user.uid;await auth.signOut(sa);
+    const old=p.uids[name];
+    await fs.setDoc(fs.doc(cloud.db,'roster',uid),{name,slug:slugOf(name)});
+    if(old)await fs.deleteDoc(fs.doc(cloud.db,'roster',old));
+    p.logins[name]=email;p.uids[name]=uid;p.vers[name]=ver;
+    await publishPublic();
+    alert('Login ready for '+name+'. They pick their name and enter the PIN you chose.');
+  }catch(e){alert('Could not create the login: '+(e.code||e.message))}
+  try{if(sec)app.deleteApp(sec)}catch(e){}
+  cloudStatus();
+}
+setInterval(()=>{
+  const a=document.activeElement,busy=a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName);
+  if(busy)return;
+  if(cloud.deferred){const d=cloud.deferred;cloud.deferred=null;if(d.rev>cloud.rev){cloudAdopt(d);render()}}
+  else if(cloud.defRender){cloud.defRender=false;render()}
+},2500);
+
+/* ---------- Phone layout ---------- */
+(function(){
+  const st=document.createElement('style');st.textContent=`
+  #mobPage{display:none}
+  body.mob{padding:0 0 84px;max-width:560px;margin:0 auto}
+  body.mob>*:not(#mobPage):not(#loginOv):not(script):not(style):not(link){display:none!important}
+  body.mob #mobPage{display:block}
+  #loginOv{display:none;position:fixed;inset:0;z-index:9999;background:var(--bg);align-items:center;justify-content:center;padding:20px}
+  #loginOv .lbox{width:100%;max-width:340px;display:flex;flex-direction:column;gap:8px}
+  #loginOv .lt{font-size:1.6rem;font-weight:800;color:var(--accent)}
+  #loginOv .ls{color:var(--muted);margin-bottom:6px}
+  #loginOv select,#loginOv input,#loginOv button{font-size:1.1rem;padding:12px}
+  .lmsg{color:var(--bad);min-height:1.2em;font-size:.9rem}
+  .mh{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:8px;align-items:baseline;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .mh b{font-size:1.15rem;color:var(--accent)}.mh span{color:var(--muted);font-size:.8rem}.mh .mwho{margin-left:auto;color:var(--text);font-weight:700}
+  .mb{padding:12px 12px 0}
+  .mcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+  .mcard h3{margin:0 0 4px;font-size:1.05rem}
+  .mcard .sub2{color:var(--muted);font-size:.8rem;margin-bottom:8px}
+  .mcard select{width:100%;font-size:1.05rem;padding:12px;margin-top:6px}
+  .mday{margin:14px 2px 8px;color:var(--accent);font-weight:700;font-size:.9rem}
+  .mchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .mchip{font-size:.78rem;border:1px solid var(--line);border-radius:99px;padding:3px 9px;color:var(--muted)}
+  .mchip b{color:var(--text)}
+  .mrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+  .mrow:last-child{border-bottom:0}
+  .mrow .rk{width:24px;color:var(--muted);font-weight:700}.mrow .nm{flex:1;font-weight:600}
+  .mrow .nt{text-align:right;font-weight:700}.mrow small{display:block;color:var(--muted);font-weight:400}
+  .pos{color:var(--good)}.neg{color:var(--bad)}
+  .mtabs{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  .mtabs button{flex:1;background:transparent;color:var(--muted);border-radius:0;padding:10px 4px;font-size:.72rem;font-weight:600}
+  .mtabs button span{display:block;font-size:1.3rem}
+  .mtabs button.on{color:var(--accent)}
+  .mcd{color:var(--accent);font-weight:700}
+  .mnote{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:10px;color:var(--muted);font-size:.85rem;margin-bottom:12px}
+  `;document.head.appendChild(st);
+  const p=document.createElement('div');p.id='mobPage';document.body.appendChild(p);
+})();
+let mobTab='picks';
+function mobSet(t){mobTab=t;render();window.scrollTo(0,0)}
+function mobWho(){const ppl=[...S.names,...S.otherPlayers];if(me.admin)return ppl.includes(S.ui.mine)?S.ui.mine:S.names[0];return me.name}
+function mobCur(m,n){
+  const g=goesOf(m),a=[];
+  if(S.names.includes(n)){a.push(m.picks[n]||'');((m.extra&&m.extra[n])||[]).forEach(x=>a.push(x||''))}
+  else((m.opicks&&m.opicks[n])||[]).forEach(x=>a.push(x||''));
+  while(a.length<g)a.push('');return a.slice(0,g);
+}
+async function mobPick(mid,k,val){
+  const m=S.matches.find(x=>x.id===mid);if(!m)return;
+  const n=mobWho(),cur=mobCur(m,n);cur[k]=val;
+  const fam=S.names.includes(n);
+  if(me.admin||!cloud.sdk){
+    upd(mid,x=>{if(fam){x.picks[n]=cur[0]||'';if(cur.length>1){x.extra=x.extra||{};x.extra[n]=cur.slice(1)}}else{x.opicks=x.opicks||{};x.opicks[n]=cur}x.pt=x.pt||{};x.pt[n]=Date.now()});
+    return;
+  }
+  const t=Date.now(),fs=cloud.sdk.fs;
+  const doc=cloud.picks[me.slug]=cloud.picks[me.slug]||{name:me.name,slug:me.slug,p:{}};
+  doc.p[mid]={v:cur,t};
+  overlayPicks(false);render();
+  try{await fs.setDoc(fs.doc(cloud.db,'picks',me.slug),{name:me.name,slug:me.slug,p:{[mid]:{v:cur,t}}},{merge:true});cloud.last='pick saved '+nowT()}
+  catch(e){alert('Could not save that pick – check your connection and try again.\n('+(e.code||e.message)+')')}
+}
+function mobPicks(info,who,carry){
+  const fam=S.names.includes(who),people=[...S.names,...S.otherPlayers];
+  let h='';
+  if(me.admin)h+=`<div class="mcard"><label>Picking as</label><select onchange="S.ui.mine=this.value;saveUI();render()">${people.map(n=>`<option ${n===who?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`;
+  const list=nextMatches().filter(({m})=>m.pa!=='TBC'&&m.pb!=='TBC');
+  if(!list.length)return h+'<div class="mcard">No open matches right now. Check back soon.</div>';
+  const sess={};let last='',first=true;
+  list.forEach(({m,x})=>{
+    if(x.id!==last){last=x.id;h+=`<div class="mday">${esc(dayName(x.date))} · ${esc(x.label)} ${esc(x.time)} (${esc(x.round)})</div>`}
+    const o=info[m.id]||{},inn=fam?!!m.entrants[who]:namedIn(m).includes(who);
+    const rl=fam&&(o.lockedNow||[]).includes(who),lk=lockedPicks(m);
+    const cur=mobCur(m,who),es=estStart(m,x);
+    const dis=lk||rl||!inn;
+    const sel=[...Array(goesOf(m))].map((_,k)=>`<select ${dis?'disabled':''} onchange="mobPick('${m.id}',${k},this.value)">${scoreOpts(m,cur[k]||'')}</select>`).join('');
+    let state='';
+    if(!inn)state='<div class="sub2">You are not in this game.</div>';
+    else if(rl)state='<div class="sub2">🔒 Rollover lock – you can bet again once a rollover has been won.</div>';
+    else if(lk)state='<div class="sub2">🔒 Picks are locked – the session has started.</div>';
+    const ents=fam?S.names.filter(n=>m.entrants[n]&&!(o.lockedNow||[]).includes(n)):[];
+    const show=lk||me.admin;
+    const chips=show?`<div class="mchips">${ents.map(n=>`<span class="mchip">${esc(n)}: <b>${esc(picksOf(m,n).join(' & ')||'—')}</b></span>`).join('')}${namedIn(m).map(n=>`<span class="mchip">${esc(n)}: <b>${esc(picksOfO(m,n).join(' & ')||'—')}</b></span>`).join('')}</div>`:`<div class="mnote" style="margin:8px 0 0">Others' picks show once the session starts.</div>`;
+    const got=inn&&!rl&&cur.some(Boolean);
+    h+=`<div class="mcard"><h3>${esc(m.pa)} v ${esc(m.pb)}</h3><div class="sub2">${esc(m.round)} · first to ${m.ft} · stake ${gbp(stakeOf(m))}${first&&carry>0?' · 🔥 rollover '+gbp(carry):''}${es?' · est '+esc(ukTime(es.t)):''} ${got?'· <span class="pos">✅ picked</span>':(inn&&!dis?'· <span class="neg">⚠ no pick yet</span>':'')}</div>${state}${sel}${chips}</div>`;
+    first=false;
+  });
+  return h;
+}
+function mobBoard(order,info){
+  const rows=leaderList(order,info);const famOnly=S.ui.mobFam!==false;
+  const r=rows.filter(p=>!famOnly||p.fam);
+  return `<div class="mcard"><label>Show</label><select onchange="S.ui.mobFam=this.value==='f';saveUI();render()"><option value="f" ${famOnly?'selected':''}>Family</option><option value="a" ${famOnly?'':'selected'}>Everyone</option></select></div>
+  <div class="mcard">${r.map((p,i)=>{const net=round2(p.won-p.st);return `<div class="mrow"><span class="rk">${i+1}</span><span class="nm">${esc(p.n)}${nickH(p.n,'nk')}</span><span class="nt ${net>0?'pos':net<0?'neg':''}">${gbp(net)}<small>${gbp(p.won)} won · ${gbp(p.st)} in</small></span></div>`}).join('')||'No results yet.'}</div>`;
+}
+function mobResults(order,info){
+  const r=[...order].reverse().slice(0,40);
+  if(!r.length)return '<div class="mcard">No results yet.</div>';
+  return r.map(m=>{const o=info[m.id];const w=[...o.winners,...(o.otherWinners||[])];
+    return `<div class="mcard"><h3>${esc(m.pa)} v ${esc(m.pb)}</h3><div class="sub2">${esc(m.round)} · result <b>${esc(m.result)}</b></div>${w.length?`<span class="pos">🏆 ${w.map(esc).join(', ')} · ${gbp(o.share)} each</span>`:`<span class="neg">No winner – ${gbp(o.pot)} rolled over</span>`}</div>`}).join('');
+}
+function mobMe(info,who){
+  const fam=S.names.includes(who);let g=0,h=0,s=0,w=0;
+  const ms=S.matches.filter(m=>m.done&&m.result&&(fam?m.entrants[who]:namedIn(m).includes(who))&&info[m.id]);
+  const rows=ms.slice().sort((a,b)=>b.settledAt-a.settledAt).map(m=>{
+    const o=info[m.id];if(fam&&!o.ents.includes(who))return '';
+    g++;s=round2(s+stakeOf(m));const pk=fam?picksOf(m,who):picksOfO(m,who);
+    const hit=fam?o.winners.includes(who):(o.otherWinners||[]).includes(who);if(hit){h++;w=round2(w+o.share)}
+    return `<div class="mrow"><span class="nm">${esc(m.pa)} v ${esc(m.pb)}<small>${esc(m.round)} · you ${esc(pk.join(' & ')||'–')} · result ${esc(m.result)}</small></span><span class="nt">${hit?`<span class="pos">+${gbp(o.share)}</span>`:'<span class="neg">✗</span>'}</span></div>`}).join('');
+  return `<div class="mcard"><h3>${esc(who)}</h3><div class="sub2">${g} games · ${h} correct · staked ${gbp(s)} · won ${gbp(w)} · net <b class="${w-s>=0?'pos':'neg'}">${gbp(round2(w-s))}</b></div></div>
+  ${me.admin?`<div class="mcard"><h3>⚡ Quick result</h3><input id="mqr" type="text" placeholder="e.g. Cullen 3-1 Morris" style="width:100%;font-size:1.05rem;padding:12px" onkeydown="if(event.key==='Enter')quickResult(this.value)"><button style="width:100%;margin-top:8px;padding:12px" onclick="quickResult(document.getElementById('mqr').value)">Settle</button></div>`:''}
+  <div class="mcard">${rows||'<span class="sub2">No settled games yet.</span>'}</div>
+  <div class="mcard"><h3>Add to Home Screen</h3><div class="sub2">iPhone: tap Share, then Add to Home Screen. Android: menu, then Install app.</div><button class="ghost" style="width:100%;padding:12px" onclick="cloudSignOut()">Sign out</button></div>`;
+}
+function renderMob(){
+  const el=document.getElementById('mobPage');if(!el)return;
+  const a=document.activeElement;if(a&&el.contains(a)&&/INPUT|SELECT/.test(a.tagName)&&a.id==='mqr')return;
+  const {info,order,carry}=compute(),who=mobWho();
+  const tabs=[['picks','🎯','Picks'],['board','🏆','Board'],['res','📋','Results'],['me','👤','Me']];
+  let body;
+  if(mobTab==='picks')body=mobPicks(info,who,carry);else if(mobTab==='board')body=mobBoard(order,info);else if(mobTab==='res')body=mobResults(order,info);else body=mobMe(info,who);
+  const nx=nextMatches().filter(({m})=>m.pa!=='TBC')[0];
+  const cd=nx?(()=>{const e=estStart(nx.m,nx.x);return e&&e.t?` <span class="mcd" data-t="${e.t}"></span>`:''})():'';
+  el.innerHTML=`<div class="mh"><b>🎯 Darts Pot</b>${cd}<span class="mwho">${me.admin?'Admin':esc(me.name||'')}</span></div><div class="mb">${body}</div><div class="mtabs">${tabs.map(([k,i,l])=>`<button class="${mobTab===k?'on':''}" onclick="mobSet('${k}')"><span>${i}</span>${l}</button>`).join('')}</div>`;
+  tickMob();
+}
+function tickMob(){document.querySelectorAll('.mcd[data-t]').forEach(e=>{const ms=+e.dataset.t-Date.now();if(ms<=0){e.textContent='LIVE';return}const t=Math.floor(ms/1000),d=Math.floor(t/86400),h=Math.floor(t%86400/3600),m=Math.floor(t%3600/60),p=n=>String(n).padStart(2,'0');e.textContent='next in '+(d?d+'d ':'')+p(h)+':'+p(m)+':'+p(t%60)})}
+setInterval(tickMob,1000);
+{const _r=render;render=function(){_r();if(MOB)try{renderMob()}catch(e){console.error(e)}}}
 
 try{if(location.hash==='#wall')S.ui.view='wall'}catch(e){}
 setInterval(()=>{try{if(S.ui.view==='wall'&&!document.hidden)render()}catch(e){}},30000);
