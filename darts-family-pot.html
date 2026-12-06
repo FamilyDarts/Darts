@@ -44,6 +44,7 @@
   .mtitle{font-weight:700}
   .seed{color:var(--muted);font-weight:400;font-size:.8rem}
   .pot{color:var(--accent);font-weight:700}
+  .ptm{color:var(--muted);font-size:.72rem;margin-left:6px;white-space:nowrap}
   .tag{font-size:.72rem;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
   .tag.roll{color:var(--accent);border-color:var(--accent)}
   .tag.won{color:var(--good);border-color:var(--good)}
@@ -798,7 +799,7 @@ function allOpenIn(){
   save();render();
 }
 const info_win=(m,n)=>m.done&&m.result&&(picksOfO(m,n).includes(m.result)||(m.otherWinners||[]).includes(n));
-function setOPick(id,n,k,v){upd(id,x=>{x.opicks=x.opicks||{};const a=x.opicks[n]=x.opicks[n]||[];a[k]=v})}
+function setOPick(id,n,k,v){upd(id,x=>{x.opicks=x.opicks||{};const a=x.opicks[n]=x.opicks[n]||[];a[k]=v;x.pt=x.pt||{};x.pt[n]=Date.now()})}
 function bulkOP(id){
   const m=S.matches.find(x=>x.id===id);if(!m)return;
   const t=prompt('Enter the other players\' scores for this match, separated by commas.\nExample:  Kelsie 3-1, Jade 3-0, Tony 0-3\n(Scores read '+m.pa+' first. Names are added to the list if new.)','');
@@ -1357,6 +1358,9 @@ function bulk(a){
 // Matches are processed in the order they were settled. Rollover carries forward;
 // anyone who skips a match while a rollover is pending is locked out until it is won.
 const goesOf=m=>Math.max(1,Math.min(3,m.goes||1));
+const ptFull=t=>new Date(t).toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const ptShort=t=>new Date(t).toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',hour:'2-digit',minute:'2-digit'}).replace(',','');
+function ptStamp(m,n){const t=m.pt&&m.pt[n];if(!t)return '';const has=S.names.includes(n)?picksOf(m,n).length:picksOfO(m,n).length;if(!has)return '';return `<small class="ptm" title="Pick entered ${ptFull(t)}">⏱ ${ptShort(t)}</small>`}
 const picksOf=(m,n)=>{const e=(m.extra&&m.extra[n])||[];const a=[m.picks[n]];for(let k=0;k<goesOf(m)-1;k++)a.push(e[k]);return a.filter(Boolean)};
 function compute(){
   const tot={};S.names.forEach(n=>tot[n]={staked:0,won:0});
@@ -1416,7 +1420,7 @@ function matchHtml(m,o,carry){
     return `<div class="pl ${win?'win':''} ${out?'out':''}">
       <input type="checkbox" ${inn?'checked':''} ${(m.done||out||pk)?'disabled':''} onchange="upd('${m.id}',x=>x.entrants['${jsq(esc(n))}']=this.checked)">
       <span class="n">${esc(n)}</span>
-      ${out?'<span class="tag lock">🔒 rollover lock</span>':`<select ${(!inn||m.done||pk)?'disabled':''} onchange="upd('${m.id}',x=>x.picks['${jsq(esc(n))}']=this.value)">${scoreOpts(m,m.picks[n]||'')}</select>${[1,2].slice(0,goesOf(m)-1).map(k=>`<select title="Go ${k+1}" ${(!inn||m.done||pk)?'disabled':''} onchange="upd('${m.id}',x=>{x.extra=x.extra||{};(x.extra['${jsq(esc(n))}']=x.extra['${jsq(esc(n))}']||[])[${k-1}]=this.value})">${scoreOpts(m,((m.extra&&m.extra[n])||[])[k-1]||'')}</select>`).join('')}`}
+      ${out?'<span class="tag lock">🔒 rollover lock</span>':`<select ${(!inn||m.done||pk)?'disabled':''} onchange="upd('${m.id}',x=>{x.picks['${jsq(esc(n))}']=this.value;(x.pt=x.pt||{})['${jsq(esc(n))}']=Date.now()})">${scoreOpts(m,m.picks[n]||'')}</select>${[1,2].slice(0,goesOf(m)-1).map(k=>`<select title="Go ${k+1}" ${(!inn||m.done||pk)?'disabled':''} onchange="upd('${m.id}',x=>{x.extra=x.extra||{};(x.extra['${jsq(esc(n))}']=x.extra['${jsq(esc(n))}']||[])[${k-1}]=this.value;(x.pt=x.pt||{})['${jsq(esc(n))}']=Date.now()})">${scoreOpts(m,((m.extra&&m.extra[n])||[])[k-1]||'')}</select>`).join('')}${ptStamp(m,n)}`}
     </div>`}).join('');
   const pm=pickMap(m,o),cnt=c=>pm.by[c].f.length+pm.by[c].o.length,mxc=Math.max(1,...pm.cols.map(cnt));
   const unp=m.done?[]:[...o.ents.filter(n=>!picksOf(m,n).length),...namedIn(m).filter(n=>!picksOfO(m,n).length)];
@@ -1448,7 +1452,7 @@ function matchHtml(m,o,carry){
       ${m.done?'':`<select onchange="if(this.value){toggleOW('${m.id}',this.value,true)}"><option value="">+ Add from list…</option>${S.otherPlayers.filter(n=>!(m.otherWinners||[]).includes(n)).map(n=>`<option>${esc(n)}</option>`).join('')}</select>
       <input type="text" style="width:130px;padding:5px 8px" placeholder="or type new name" onchange="newOW('${m.id}',this.value)">`}
     </div>`;
-  const others=namedIn(m).length?`<div class="ogrid">${namedIn(m).map(n=>{const won=m.done&&(info_win(m,n));return `<div class="opl ${won?'win':''}"><span class="on" title="${esc(n)}">${esc(n)}</span>${Array.from({length:goesOf(m)},(_,k)=>`<select ${(m.done||pk)?'disabled':''} onchange="setOPick('${m.id}','${jsq(esc(n))}',${k},this.value)">${scoreOpts(m,((m.opicks&&m.opicks[n])||[])[k]||'')}</select>`).join('')}${m.done?'':` <a href="#" class="ox" title="Remove from this match" onclick="removeOI('${m.id}','${jsq(esc(n))}');return false">✕</a>`}</div>`}).join('')}</div>`:'<div class="msg" style="margin:0 0 6px">No other players added yet.</div>';
+  const others=namedIn(m).length?`<div class="ogrid">${namedIn(m).map(n=>{const won=m.done&&(info_win(m,n));return `<div class="opl ${won?'win':''}"><span class="on" title="${esc(n)}">${esc(n)}</span>${Array.from({length:goesOf(m)},(_,k)=>`<select ${(m.done||pk)?'disabled':''} onchange="setOPick('${m.id}','${jsq(esc(n))}',${k},this.value)">${scoreOpts(m,((m.opicks&&m.opicks[n])||[])[k]||'')}</select>`).join('')}${ptStamp(m,n)}${m.done?'':` <a href="#" class="ox" title="Remove from this match" onclick="removeOI('${m.id}','${jsq(esc(n))}');return false">✕</a>`}</div>`}).join('')}</div>`:'<div class="msg" style="margin:0 0 6px">No other players added yet.</div>';
   const nw=(m.nine||[]).length,mw=(m.otherWinners||[]).length;
   return `<div class="match mc ${mst}">${head}${heat}
     <div class="mact">
@@ -2149,6 +2153,7 @@ setInterval(()=>{
   .mtabs button span{display:block;font-size:1.3rem}
   .mtabs button.on{color:var(--accent)}
   .mcd{color:var(--accent);font-weight:700}
+  .mchip small{opacity:.7;margin-left:4px}
   .mwin{background:linear-gradient(135deg,#f0c030,#e08a1e);color:#1a1a1a;border-radius:14px;padding:14px;margin-bottom:12px;font-weight:700;cursor:pointer;box-shadow:0 4px 18px rgba(240,192,48,.35)}
   .mwin small{display:block;font-weight:500;opacity:.75;margin-top:4px}
   .mnote{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:10px;color:var(--muted);font-size:.85rem;margin-bottom:12px}
@@ -2199,9 +2204,9 @@ function mobPicks(info,who,carry){
     else if(lk)state='<div class="sub2">🔒 Picks are locked – the session has started.</div>';
     const ents=fam?S.names.filter(n=>m.entrants[n]&&!(o.lockedNow||[]).includes(n)):[];
     const show=lk||me.admin;
-    const chips=show?`<div class="mchips">${ents.map(n=>`<span class="mchip">${esc(n)}: <b>${esc(picksOf(m,n).join(' & ')||'—')}</b></span>`).join('')}${namedIn(m).map(n=>`<span class="mchip">${esc(n)}: <b>${esc(picksOfO(m,n).join(' & ')||'—')}</b></span>`).join('')}</div>`:`<div class="mnote" style="margin:8px 0 0">Others' picks show once the session starts.</div>`;
+    const chips=show?`<div class="mchips">${ents.map(n=>`<span class="mchip">${esc(n)}: <b>${esc(picksOf(m,n).join(' & ')||'—')}</b>${m.pt&&m.pt[n]&&picksOf(m,n).length?`<small>${ptShort(m.pt[n])}</small>`:''}</span>`).join('')}${namedIn(m).map(n=>`<span class="mchip">${esc(n)}: <b>${esc(picksOfO(m,n).join(' & ')||'—')}</b></span>`).join('')}</div>`:`<div class="mnote" style="margin:8px 0 0">Others' picks show once the session starts.</div>`;
     const got=inn&&!rl&&cur.some(Boolean);
-    h+=`<div class="mcard"><h3>${esc(m.pa)} v ${esc(m.pb)}</h3><div class="sub2">${esc(m.round)} · first to ${m.ft} · stake ${gbp(stakeOf(m))}${first&&carry>0?' · 🔥 rollover '+gbp(carry):''}${es?' · est '+esc(ukTime(es.t)):''} ${got?'· <span class="pos">✅ picked</span>':(inn&&!dis?'· <span class="neg">⚠ no pick yet</span>':'')}</div>${state}${sel}${chips}</div>`;
+    h+=`<div class="mcard"><h3>${esc(m.pa)} v ${esc(m.pb)}</h3><div class="sub2">${esc(m.round)} · first to ${m.ft} · stake ${gbp(stakeOf(m))}${first&&carry>0?' · 🔥 rollover '+gbp(carry):''}${es?' · est '+esc(ukTime(es.t)):''} ${got?'· <span class="pos">✅ picked'+(m.pt&&m.pt[who]?' '+ptShort(m.pt[who]):'')+'</span>':(inn&&!dis?'· <span class="neg">⚠ no pick yet</span>':'')}</div>${state}${sel}${chips}</div>`;
     first=false;
   });
   return h;
