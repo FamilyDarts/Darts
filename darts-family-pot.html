@@ -2142,6 +2142,8 @@ setInterval(()=>{
   .mtabs button span{display:block;font-size:1.3rem}
   .mtabs button.on{color:var(--accent)}
   .mcd{color:var(--accent);font-weight:700}
+  .mwin{background:linear-gradient(135deg,#f0c030,#e08a1e);color:#1a1a1a;border-radius:14px;padding:14px;margin-bottom:12px;font-weight:700;cursor:pointer;box-shadow:0 4px 18px rgba(240,192,48,.35)}
+  .mwin small{display:block;font-weight:500;opacity:.75;margin-top:4px}
   .mnote{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:10px;color:var(--muted);font-size:.85rem;margin-bottom:12px}
   `;document.head.appendChild(st);
   const p=document.createElement('div');p.id='mobPage';document.body.appendChild(p);
@@ -2222,6 +2224,18 @@ function mobMe(info,who){
   <div class="mcard">${rows||'<span class="sub2">No settled games yet.</span>'}</div>
   <div class="mcard"><h3>Add to Home Screen</h3><div class="sub2">iPhone: tap Share, then Add to Home Screen. Android: menu, then Install app.</div><button class="ghost" style="width:100%;padding:12px" onclick="cloudSignOut()">Sign out</button></div>`;
 }
+function seenWinsKey(){return 'darts-seenwins:'+(me.name||'')}
+function myWins(order,info){
+  if(!me.name)return [];
+  let seen=[];try{seen=JSON.parse(localStorage.getItem(seenWinsKey())||'[]')}catch(e){}
+  const cut=Date.now()-3*86400000;
+  return order.filter(m=>{const o=info[m.id];return o&&!seen.includes(m.id)&&m.settledAt>cut&&[...(o.winners||[]),...(o.otherWinners||[])].includes(me.name)});
+}
+function mobSeenWins(){
+  try{const {info,order}=compute();const seen=JSON.parse(localStorage.getItem(seenWinsKey())||'[]');
+    order.forEach(m=>{if(!seen.includes(m.id))seen.push(m.id)});localStorage.setItem(seenWinsKey(),JSON.stringify(seen.slice(-300)))}catch(e){}
+  render();
+}
 function renderMob(){
   const el=document.getElementById('mobPage');if(!el)return;
   const a=document.activeElement;if(a&&el.contains(a)&&/INPUT|SELECT/.test(a.tagName)&&a.id==='mqr')return;
@@ -2229,9 +2243,11 @@ function renderMob(){
   const tabs=[['picks','🎯','Picks'],['board','🏆','Board'],['res','📋','Results'],['me','👤','Me']];
   let body;
   if(mobTab==='picks')body=mobPicks(info,who,carry);else if(mobTab==='board')body=mobBoard(order,info);else if(mobTab==='res')body=mobResults(order,info);else body=mobMe(info,who);
+  const wins=myWins(order,info);
+  const winH=wins.length?`<div class="mwin" onclick="mobSeenWins()">🏆 ${wins.map(m=>'You won '+gbp(info[m.id].share)+' on '+esc(m.pa)+' v '+esc(m.pb)+'!').join('<br>🏆 ')}<small>Tap to dismiss</small></div>`:'';
   const nx=nextMatches().filter(({m})=>m.pa!=='TBC')[0];
   const cd=nx?(()=>{const e=estStart(nx.m,nx.x);return e&&e.t?` <span class="mcd" data-t="${e.t}"></span>`:''})():'';
-  el.innerHTML=`<div class="mh"><b>🎯 Darts Pot</b>${cd}<span class="mwho">${me.admin?'Admin':esc(me.name||'')}</span></div><div class="mb">${body}</div><div class="mtabs">${tabs.map(([k,i,l])=>`<button class="${mobTab===k?'on':''}" onclick="mobSet('${k}')"><span>${i}</span>${l}</button>`).join('')}</div>`;
+  el.innerHTML=`<div class="mh"><b>🎯 Darts Pot</b>${cd}<span class="mwho">${me.admin?'Admin':esc(me.name||'')}</span></div><div class="mb">${winH}${body}</div><div class="mtabs">${tabs.map(([k,i,l])=>`<button class="${mobTab===k?'on':''}" onclick="mobSet('${k}')"><span>${i}</span>${l}</button>`).join('')}</div>`;
   tickMob();
 }
 function tickMob(){document.querySelectorAll('.mcd[data-t]').forEach(e=>{const ms=+e.dataset.t-Date.now();if(ms<=0){e.textContent='LIVE';return}const t=Math.floor(ms/1000),d=Math.floor(t/86400),h=Math.floor(t%86400/3600),m=Math.floor(t%3600/60),p=n=>String(n).padStart(2,'0');e.textContent='next in '+(d?d+'d ':'')+p(h)+':'+p(m)+':'+p(t%60)})}
