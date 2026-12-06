@@ -758,6 +758,12 @@ function delOtherPlayer(n){
 function toggleOW(id,n,on){upd(id,x=>{const a=(x.otherWinners||[]).filter(y=>y!==n);if(on)a.push(n);x.otherWinners=a})}
 function newOW(id,v){v=(v||'').trim();if(!v)return;addOtherPlayer(v);upd(id,x=>{const a=x.otherWinners||[];if(!a.includes(v))a.push(v);x.otherWinners=a})}
 function effTheme(){const t=document.documentElement.getAttribute('data-theme');if(t)return t;try{return window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}catch(e){return 'dark'}}
+function setTheme(v){
+  if(v==='auto'){document.documentElement.removeAttribute('data-theme');try{localStorage.removeItem('darts-theme')}catch(e){}}
+  else{document.documentElement.setAttribute('data-theme',v);try{localStorage.setItem('darts-theme',v)}catch(e){}}
+  try{const m=document.querySelector('meta[name=theme-color]');if(m)m.content=effTheme()==='light'?'#eef1f8':'#090c18'}catch(e){}
+  render();
+}
 function toggleTheme(){const n=effTheme()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem('darts-theme',n)}catch(e){}}
 function setView(v){S.ui.view=v;saveUI();render();window.scrollTo&&window.scrollTo(0,0)}
 function toggleOI(id,n,on){upd(id,x=>{const a=(x.othersIn||[]).filter(y=>y!==n);if(on)a.push(n);x.othersIn=a;if(!on)x.otherWinners=(x.otherWinners||[]).filter(y=>y!==n)})}
@@ -2222,6 +2228,7 @@ function mobMe(info,who){
   return `<div class="mcard"><h3>${esc(who)}</h3><div class="sub2">${g} games · ${h} correct · staked ${gbp(s)} · won ${gbp(w)} · net <b class="${w-s>=0?'pos':'neg'}">${gbp(round2(w-s))}</b></div></div>
   ${me.admin?`<div class="mcard"><h3>⚡ Quick result</h3><input id="mqr" type="text" placeholder="e.g. Cullen 3-1 Morris" style="width:100%;font-size:1.05rem;padding:12px" onkeydown="if(event.key==='Enter')quickResult(this.value)"><button style="width:100%;margin-top:8px;padding:12px" onclick="quickResult(document.getElementById('mqr').value)">Settle</button></div>`:''}
   <div class="mcard">${rows||'<span class="sub2">No settled games yet.</span>'}</div>
+  <div class="mcard"><h3>Appearance</h3><select onchange="setTheme(this.value)">${(()=>{const c=document.documentElement.getAttribute('data-theme')||'auto';return [['auto','Match my phone'],['dark','Dark'],['light','Light']].map(([v,l])=>`<option value="${v}" ${c===v?'selected':''}>${l}</option>`).join('')})()}</select></div>
   <div class="mcard"><h3>Add to Home Screen</h3><div class="sub2">iPhone: tap Share, then Add to Home Screen. Android: menu, then Install app.</div><button class="ghost" style="width:100%;padding:12px" onclick="cloudSignOut()">Sign out</button></div>`;
 }
 function seenWinsKey(){return 'darts-seenwins:'+(me.name||'')}
