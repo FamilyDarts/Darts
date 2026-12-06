@@ -1882,7 +1882,7 @@ const ADMIN_EMAIL='admin@dartspot.example.com';
 const slugOf=n=>String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'x';
 const emailOf=(n,v)=>slugOf(n)+(v>1?'-'+v:'')+'@dartspot.example.com';
 const HOSTED=/^https?:$/.test(location.protocol);
-let cloud={on:false,state:'off',rev:0,sdk:null,db:null,au:null,ref:null,unsubs:[],busy:false,again:false,last:'',err:'',picks:{},pub:{names:[],logins:{},uids:{},vers:{}},deferred:null,defRender:false};
+let cloud={on:false,state:'off',rev:0,sdk:null,db:null,au:null,ref:null,unsubs:[],busy:false,again:false,last:'',err:'',picks:{},pub:{names:[],logins:{},uids:{},vers:{},admins:{}},deferred:null,defRender:false};
 let me={in:false,admin:false,name:'',slug:''};
 let MOB=(window.innerWidth<700)||location.hash==='#m';
 try{const v=localStorage.getItem('darts-cloud');cloud.on=(v==='1')||(v===null&&HOSTED)}catch(e){cloud.on=HOSTED}
@@ -1901,7 +1901,7 @@ function cloudStatus(){
   if(lb){
     if(me.admin&&cloud.state==='ok'){
       const people=[...S.names.map(n=>[n,'family']),...S.otherPlayers.map(n=>[n,'other'])];
-      lb.innerHTML='<b>Player logins</b> <span class="msg" style="margin:0">– each person signs in with their name + a 6-digit PIN you set</span>'+people.map(([n,k])=>{const has=!!cloud.pub.logins[n];return `<div class="row" style="margin:4px 0;align-items:center"><span style="min-width:120px">${esc(n)} <small class="msg" style="margin:0">${k}</small></span><span>${has?'✅ login set':'—'}</span><button class="small ${has?'ghost':''}" onclick="adminMakeLogin('${jsq(esc(n))}')">${has?'Reset PIN':'Create login'}</button></div>`}).join('');
+      lb.innerHTML='<b>Player logins</b> <span class="msg" style="margin:0">– each person signs in with their name + a 6-digit PIN you set</span>'+people.map(([n,k])=>{const has=!!cloud.pub.logins[n];return `<div class="row" style="margin:4px 0;align-items:center"><span style="min-width:120px">${esc(n)} <small class="msg" style="margin:0">${k}</small></span><span>${has?'✅ login set':'—'}</span><button class="small ${has?'ghost':''}" onclick="adminMakeLogin('${jsq(esc(n))}')">${has?'Reset PIN':'Create login'}</button>${me.super&&has?` <label style="display:inline-flex;gap:4px;margin:0;align-items:center"><input type="checkbox" ${cloud.pub.admins&&cloud.pub.admins[n]?'checked':''} onchange="adminSetAdmin('${jsq(esc(n))}',this.checked)"> admin</label>`:''}</div>`}).join('');
     }else lb.innerHTML='';
   }
 }
@@ -1909,11 +1909,11 @@ function cloudPayload(){const {ui,...rest}=S;return JSON.stringify(rest)}
 function cloudFail(e){cloud.state='error';cloud.err=(e&&e.code||e&&e.message||String(e)).toString().slice(0,120);cloudStatus()}
 async function loadPublic(){
   try{const s=await cloud.sdk.fs.getDoc(cloud.sdk.fs.doc(cloud.db,'pot','public'));
-    if(s.exists()){const d=s.data();cloud.pub={names:d.names||[],logins:d.logins||{},uids:d.uids||{},vers:d.vers||{}}}}catch(e){}
+    if(s.exists()){const d=s.data();cloud.pub={names:d.names||[],logins:d.logins||{},uids:d.uids||{},vers:d.vers||{},admins:d.admins||{}}}}catch(e){}
 }
 async function publishPublic(){
   const p=cloud.pub;p.names=Object.keys(p.logins).sort();
-  try{await cloud.sdk.fs.setDoc(cloud.sdk.fs.doc(cloud.db,'pot','public'),{names:p.names,logins:p.logins,uids:p.uids,vers:p.vers,updated:new Date().toISOString()})}catch(e){cloudFail(e)}
+  try{await cloud.sdk.fs.setDoc(cloud.sdk.fs.doc(cloud.db,'pot','public'),{names:p.names,logins:p.logins,uids:p.uids,vers:p.vers,admins:p.admins||{},updated:new Date().toISOString()})}catch(e){cloudFail(e)}
 }
 async function cloudInit(){
   cloud.state='connecting';cloudStatus();
@@ -1968,12 +1968,14 @@ async function cloudSignOut(){
 }
 async function cloudStart(usr){
   const fs=cloud.sdk.fs;
-  me={in:true,admin:usr.email===ADMIN_EMAIL,name:'',slug:''};
-  if(!me.admin){
+  me={in:true,admin:usr.email===ADMIN_EMAIL,super:usr.email===ADMIN_EMAIL,name:'',slug:''};
+  if(!me.super){
     const r=await fs.getDoc(fs.doc(cloud.db,'roster',usr.uid));
     if(!r.exists()){await cloud.sdk.auth.signOut(cloud.au);me.in=false;cloud.state='login';showLogin('Your login is not set up yet – ask Paul.');return}
     me.name=r.data().name;me.slug=r.data().slug;
-  }else await loadPublic();
+    try{const ad=await fs.getDoc(fs.doc(cloud.db,'admins',usr.uid));if(ad.exists())me.admin=true}catch(e){}
+  }
+  if(me.admin)await loadPublic();
   MOB=!me.admin||window.innerWidth<700||location.hash==='#m';applyMob();
   hideLogin();
   cloud.ref=fs.doc(cloud.db,'pot','main');
@@ -2066,6 +2068,17 @@ async function cloudToggle(on){
   if(on){await cloudInit()}
   else{try{cloud.unsubs.forEach(u=>u())}catch(e){}cloud.unsubs=[];cloud.ref=null;cloud.state='off';me={in:false,admin:false,name:'',slug:''};MOB=window.innerWidth<700||location.hash==='#m';applyMob();cloudStatus();render()}
 }
+async function adminSetAdmin(name,on){
+  if(!me.super){alert('Only the Admin login can change who is an admin');return}
+  const uid=cloud.pub.uids[name];if(!uid){alert('Create a login for '+name+' first');return}
+  const fs=cloud.sdk.fs;
+  try{
+    if(on)await fs.setDoc(fs.doc(cloud.db,'admins',uid),{name});else await fs.deleteDoc(fs.doc(cloud.db,'admins',uid));
+    cloud.pub.admins=cloud.pub.admins||{};if(on)cloud.pub.admins[name]=true;else delete cloud.pub.admins[name];
+    await publishPublic();
+  }catch(e){alert('Could not change that: '+(e.code||e.message))}
+  cloudStatus();
+}
 async function adminMakeLogin(name){
   if(!me.admin){alert('Sign in as Admin first');return}
   const pin=prompt('Choose a 6-digit PIN for '+name+'.\nTell them the PIN: they use it with their name to sign in.');
@@ -2081,6 +2094,7 @@ async function adminMakeLogin(name){
     await fs.setDoc(fs.doc(cloud.db,'roster',uid),{name,slug:slugOf(name)});
     if(old)await fs.deleteDoc(fs.doc(cloud.db,'roster',old));
     p.logins[name]=email;p.uids[name]=uid;p.vers[name]=ver;
+    if(me.super&&p.admins&&p.admins[name]){await fs.setDoc(fs.doc(cloud.db,'admins',uid),{name});if(old)await fs.deleteDoc(fs.doc(cloud.db,'admins',old))}
     await publishPublic();
     alert('Login ready for '+name+'. They pick their name and enter the PIN you chose.');
   }catch(e){alert('Could not create the login: '+(e.code||e.message))}
@@ -2134,7 +2148,7 @@ setInterval(()=>{
 })();
 let mobTab='picks';
 function mobSet(t){mobTab=t;render();window.scrollTo(0,0)}
-function mobWho(){const ppl=[...S.names,...S.otherPlayers];if(me.admin)return ppl.includes(S.ui.mine)?S.ui.mine:S.names[0];return me.name}
+function mobWho(){const ppl=[...S.names,...S.otherPlayers];if(me.admin)return ppl.includes(S.ui.mine)?S.ui.mine:(ppl.includes(me.name)?me.name:S.names[0]);return me.name}
 function mobCur(m,n){
   const g=goesOf(m),a=[];
   if(S.names.includes(n)){a.push(m.picks[n]||'');((m.extra&&m.extra[n])||[]).forEach(x=>a.push(x||''))}
