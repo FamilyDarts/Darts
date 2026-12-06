@@ -1379,7 +1379,8 @@ function compute(){
   S.matches.filter(m=>!m.done||!m.result).forEach(m=>{
     const excluded=S.names.filter(n=>m.entrants[n]&&locked.has(n));
     const ents=S.names.filter(n=>m.entrants[n]&&!locked.has(n));
-    info[m.id]={pot:m.void?0:round2(stakeOf(m)*(ents.length+othersOf(m))),carryIn:0,winners:[],share:0,rolled:false,ents,excluded,lockedNow:[...locked],otherWinners:m.otherWinners||[]};
+    const nPick=ents.filter(n=>picksOf(m,n).length).length+namedIn(m).filter(n=>picksOfO(m,n).length||(m.otherWinners||[]).includes(n)).length;
+    info[m.id]={pot:m.void?0:round2(stakeOf(m)*nPick),carryIn:0,winners:[],share:0,rolled:false,ents,excluded,lockedNow:[...locked],otherWinners:m.otherWinners||[]};
   });
   return {tot,info,carry,locked:[...locked],order,otherTot};
 }
