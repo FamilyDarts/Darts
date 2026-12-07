@@ -316,7 +316,7 @@
   <textarea id="nsLine" rows="6" style="width:100%;font:inherit;background:var(--p1);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px" placeholder="Fri 11 Dec, Evening&#10;(32) Joe Cullen v Tommy Morris&#10;..."></textarea>
   <div class="row" style="margin-top:10px"><button onclick="createSeason()">Create season</button><button class="ghost" onclick="cancelNewSeason()">Cancel</button></div>
 </div>
-<div class="tabs" id="tabsBar"><button class="tab" id="tabM" onclick="setView('matches')">🎯 Matches</button><button class="tab" id="tabS" onclick="setView('stats')">📊 Stats</button><button class="tab" id="tabP" onclick="setView('mine')">🙋 My picks</button><button class="tab" id="tabB" onclick="setView('bracket')">🌳 Bracket</button><button class="tab" id="tabW" onclick="setView('wall')">🖥 Wallboard</button></div>
+<div class="tabs" id="tabsBar"><button class="tab" id="tabM" onclick="setView('matches')">🎯 Matches</button><button class="tab" id="tabS" onclick="setView('stats')">📊 Stats</button><button class="tab" id="tabP" onclick="setView('mine')">🙋 My picks</button><button class="tab" id="tabB" onclick="setView('bracket')">🌳 Bracket</button><button class="tab" id="tabW" onclick="setView('wall')">🖥 Wallboard</button><button class="tab" id="tabG" onclick="setView('settings')">⚙️ Settings</button></div>
 <div class="layout" id="layout"><div class="side">
 
 <div class="card">
@@ -424,6 +424,7 @@
 </div>
 </div></div>
 <div id="wallPage" style="display:none"></div>
+<div id="settingsPage" style="display:none"><div style="max-width:920px;margin:0 auto" id="settingsBody"></div></div>
 <div id="minePage" style="display:none"><div class="card"><h2>My picks</h2><div id="mine"></div></div></div>
 <div id="bracketPage" style="display:none"><div class="card"><h2>Bracket</h2><div id="bracket"></div></div></div>
 <div id="statsPage" style="display:none"><div class="card"><h2>Stats</h2><div id="stats"></div></div></div>
@@ -1567,7 +1568,7 @@ function render(){
    if(typeof document.title!=='undefined')document.title='🎯 Family Darts Pot – '+S.season.label;
    const ds=S.sessions.map(x=>x.date).sort();
    document.getElementById('subInfo').textContent=(S.season.venue?S.season.venue+' · ':'')+(ds.length?fmtD(ds[0])+' – '+fmtD(ds[ds.length-1]):'')}
-  {const v=S.ui.view==='stats'?'stats':S.ui.view==='wall'?'wall':S.ui.view==='bracket'?'bracket':S.ui.view==='mine'?'mine':'matches';
+  {const v=S.ui.view==='stats'?'stats':S.ui.view==='wall'?'wall':S.ui.view==='bracket'?'bracket':S.ui.view==='mine'?'mine':S.ui.view==='settings'?'settings':'matches';
    document.getElementById('newSeason').style.display=nsOpen?'':'none';
    document.getElementById('topBar').style.display=v==='wall'&&!nsOpen?'none':'';
    document.getElementById('tabsBar').style.display=(nsOpen||v==='wall')?'none':'';
@@ -1583,7 +1584,9 @@ function render(){
    if(v==='bracket'&&!nsOpen)renderBracket();
    document.getElementById('tabB').className='tab'+(v==='bracket'?' on':'');
    document.getElementById('tabM').className='tab'+(v==='matches'?' on':'');
-   document.getElementById('tabS').className='tab'+(v==='stats'?' on':'')}
+   document.getElementById('tabS').className='tab'+(v==='stats'?' on':'');
+   document.getElementById('settingsPage').style.display=(!nsOpen&&v==='settings')?'':'none';
+   document.getElementById('tabG').className='tab'+(v==='settings'?' on':'')}
   document.getElementById('opList').innerHTML=S.names.map(n=>{const off=(S.inactive||[]).includes(n);return off?`<span class="tag" style="opacity:.55">${esc(n)} (out) <a href="#" style="color:var(--accent);text-decoration:none" onclick="addToAllOpen('${jsq(esc(n))}');return false">re-add</a></span>`:`<span class="tag">${esc(n)} <a href="#" style="color:var(--bad);text-decoration:none" onclick="delOtherPlayer('${jsq(esc(n))}');return false">✕</a></span>`}).join('')||'<span class="msg" style="margin:0">None added yet</span>';
   document.getElementById('carryMsg').innerHTML=(carry>0?`Rollover waiting for the next match you settle: <span class="pot">${gbp(carry)}</span>. `:'No rollover at the moment. ')+(locked.length?`Locked out until a rollover is won: ${locked.map(esc).join(', ')}.`:'');
 }
@@ -2333,6 +2336,7 @@ function tickCd(){try{document.querySelectorAll('.cd[data-cd]').forEach(e=>{
   b.textContent=(d?d+'d ':'')+p(h)+':'+p(m)+':'+p(sec)})}catch(e){}}
 setInterval(tickCd,1000);
 document.addEventListener('click',()=>{try{if(S.ui.view==='wall'&&fileState==='needperm')reconnect()}catch(e){}});
+try{const sb=document.getElementById('settingsBody');['data','others','preflight','nicks','log'].forEach(k=>{const c=document.querySelector('.card[data-card="'+k+'"]');if(c&&sb)sb.appendChild(c)})}catch(e){}
 try{lastJ=snapJ()}catch(e){}
 render();
 initLink();
