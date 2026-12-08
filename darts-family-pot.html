@@ -706,7 +706,7 @@ function addSession(){
 }
 function delMatch(id){if(confirm('Delete this match?')){const dm=S.matches.find(m=>m.id===id);if(dm)logAdd('Deleted match '+dm.pa+' v '+dm.pb);S.matches=S.matches.filter(m=>m.id!==id);save();render()}}
 function logAdd(msg){S.log=S.log||[];S.log.push({t:Date.now(),m:msg});if(S.log.length>300)S.log.splice(0,S.log.length-300)}
-function mSnap(m){return JSON.stringify({p:m.picks,e:m.extra,o:m.opicks,r:m.result,d:m.done,v:m.void,oi:m.othersIn,st:m.stake,g:m.goes,pa:m.pa,pb:m.pb,s:m.sessionId,ow:m.otherWinners,n:m.nine,nt:m.note,u:m.unlock})}
+function mSnap(m){return JSON.stringify({p:m.picks,e:m.extra,o:m.opicks,r:m.result,d:m.done,v:m.void,oi:m.othersIn,st:m.stake,g:m.goes,pa:m.pa,pb:m.pb,s:m.sessionId,ow:m.otherWinners,n:m.nine,nt:m.note,u:m.unlock,cl:m.closed})}
 function logDiff(m,bs){
   const b=JSON.parse(bs),t=m.pa+' v '+m.pb;
   if(!!b.d!==!!m.done){logAdd(m.done?(m.void?'Voided ':'Settled ')+t+(m.void?'':' '+m.result):'Reopened '+t);return}
@@ -721,6 +721,7 @@ function logDiff(m,bs){
   if(JSON.stringify(b.n||[])!==JSON.stringify(m.nine||[]))ch.push('9-darters changed');
   if(JSON.stringify(b.ow||[])!==JSON.stringify(m.otherWinners||[]))ch.push('manual winners changed');
   if((b.nt||'')!==(m.note||''))ch.push('note edited');
+  if(!!b.cl!==!!m.closed)ch.push(m.closed?'betting closed':'betting reopened');
   if(!!b.u!==!!m.unlock)ch.push(m.unlock?'late picks allowed':'picks re-locked');
   if(ch.length)logAdd(t+': '+ch.join('; '));
 }
@@ -1074,6 +1075,7 @@ function pickMap(m,o){
   return {cols,by};
 }
 function lockedPicks(m){
+  if(m.closed&&!m.done&&!m.void)return true;
   if(S.lockPicks===false||m.unlock||m.done||m.void||!m.sessionId)return false;
   const x=S.sessions.find(q=>q.id===m.sessionId);if(!x)return false;
   return Date.now()>=Date.parse(x.date+'T'+x.time.padStart(5,'0')+':00Z');
@@ -1339,7 +1341,7 @@ function quickResult(txt){
   autoFill();
 }
 function quickBox(){
-  return `<div class="qr"><b>⚡ Quick result</b><input id="qrIn" type="text" placeholder="e.g. Cullen 3-1 Morris" onkeydown="if(event.key==='Enter')quickResult(this.value)"><button class="small" onclick="quickResult(document.getElementById('qrIn').value)">Settle</button><small>Type the surnames and score, then Enter. You'll be asked to confirm.</small><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><label style="margin:0;font-size:.8rem"><input type="checkbox" ${S.lockPicks===false?'':'checked'} onchange="setLock(this.checked)"> Lock picks when a session starts</label><button class="ghost small" onclick="copyText(nextSummary())">📋 Copy next match</button><button class="ghost small" onclick="copyText(daySummary())">📋 Copy day summary</button></span></div>`;
+  return `<div class="qr"><b>⚡ Quick result</b><input id="qrIn" type="text" placeholder="e.g. Cullen 3-1 Morris" onkeydown="if(event.key==='Enter')quickResult(this.value)"><button class="small" onclick="quickResult(document.getElementById('qrIn').value)">Settle</button><small>Type the surnames and score, then Enter. You'll be asked to confirm.</small><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><label style="margin:0;font-size:.8rem"><input type="checkbox" ${S.lockPicks===false?'':'checked'} onchange="setLock(this.checked)"> Lock picks when a session starts</label><button class="ghost small" onclick="closeNextSession()">🔒 Close betting – next session</button><button class="ghost small" onclick="copyText(nextSummary())">📋 Copy next match</button><button class="ghost small" onclick="copyText(daySummary())">📋 Copy day summary</button></span></div>`;
 }
 function stakeWarn(){
   return ROUNDS.map((r,i)=>{
@@ -1473,7 +1475,7 @@ function matchHtml(m,o,carry){
         <select ${m.done?'disabled':''} onchange="upd('${m.id}',x=>x.result=this.value)">${scoreOpts(m,m.result)}</select></div>
       ${m.done?`<button class="ghost small" onclick="upd('${m.id}',x=>{x.done=false;x.void=false;x.advance='';x.wd='';x.settledAt=0})">${m.void?'Un-void':'Reopen'}</button>`
               :`<button class="small" onclick="settle('${m.id}')">Settle match</button> <button class="ghost small" onclick="voidMatch('${m.id}')">Void match</button> <button class="ghost small" onclick="withdrawPlayer('${m.id}')">Player withdrew</button>`}
-      ${pk?`<span class="tag lock">🔒 Picks locked – session started</span> <button class="ghost small" onclick="upd('${m.id}',x=>x.unlock=true)">Allow late picks</button>`:(m.unlock&&!m.done?`<span class="tag roll">🔓 Late picks allowed</span> <button class="ghost small" onclick="upd('${m.id}',x=>x.unlock=false)">Re-lock</button>`:'')}
+      ${(!m.done&&!m.void&&!m.closed&&!pk)?`<button class="ghost small" onclick="closeBetting('${m.id}',true)">🔒 Close betting</button>`:''}${m.closed&&!m.done?`<span class="tag lock">🔒 Betting closed</span> <button class="ghost small" onclick="closeBetting('${m.id}',false)">Reopen betting</button>`:pk?`<span class="tag lock">🔒 Picks locked – session started</span> <button class="ghost small" onclick="upd('${m.id}',x=>x.unlock=true)">Allow late picks</button>`:(m.unlock&&!m.done?`<span class="tag roll">🔓 Late picks allowed</span> <button class="ghost small" onclick="upd('${m.id}',x=>x.unlock=false)">Re-lock</button>`:'')}
       ${(!m.done&&m.sessionId)?`<span class="ordbtn">Running order <button class="ghost small" title="Earlier in the session" onclick="moveOrd('${m.id}',-1)">▲</button><button class="ghost small" title="Later in the session" onclick="moveOrd('${m.id}',1)">▼</button></span>`:''}
     </div>
     <div class="msec"><h4>Picks</h4><div class="players">${pl}</div></div>
@@ -2032,6 +2034,7 @@ function cloudAdopt(d){
   cloudStatus();
 }
 function pickAllowedAt(m,t){
+  if(m.closed)return !!m.closedAt&&t<m.closedAt;
   if(S.lockPicks===false||m.unlock||!m.sessionId)return true;
   const x=S.sessions.find(q=>q.id===m.sessionId);if(!x)return true;
   return t<Date.parse(x.date+'T'+x.time.padStart(5,'0')+':00Z');
@@ -2210,12 +2213,14 @@ function mobPicks(info,who,carry){
     let state='';
     if(!inn)state='<div class="sub2">You are not in this game.</div>';
     else if(rl)state='<div class="sub2">🔒 Rollover lock – you can bet again once a rollover has been won.</div>';
+    else if(m.closed)state='<div class="sub2">🔒 Betting is closed on this game.</div>';
     else if(lk)state='<div class="sub2">🔒 Picks are locked – the session has started.</div>';
     const ents=fam?S.names.filter(n=>m.entrants[n]&&!(o.lockedNow||[]).includes(n)):[];
     const show=lk||me.admin;
     const chips=show?`<div class="mchips">${ents.map(n=>`<span class="mchip">${esc(n)}: <b>${esc(picksOf(m,n).join(' & ')||'—')}</b>${m.pt&&m.pt[n]&&picksOf(m,n).length?`<small>${ptShort(m.pt[n])}</small>`:''}</span>`).join('')}${namedIn(m).map(n=>`<span class="mchip">${esc(n)}: <b>${esc(picksOfO(m,n).join(' & ')||'—')}</b></span>`).join('')}</div>`:`<div class="mnote" style="margin:8px 0 0">Others' picks show once the session starts.</div>`;
     const got=inn&&!rl&&cur.some(Boolean);
-    h+=`<div class="mcard"><h3>${esc(m.pa)} v ${esc(m.pb)}</h3><div class="sub2">${esc(m.round)} · first to ${m.ft} · stake ${gbp(stakeOf(m))}${first&&carry>0?' · 🔥 rollover '+gbp(carry):''}${es?' · est '+esc(ukTime(es.t)):''} ${got?'· <span class="pos">✅ picked'+(m.pt&&m.pt[who]?' '+ptShort(m.pt[who]):'')+'</span>':(inn&&!dis?'· <span class="neg">⚠ no pick yet</span>':'')}</div>${state}${sel}${chips}</div>`;
+    const admbtn=me.admin?(m.closed?`<button class="ghost small" style="margin-top:8px" onclick="closeBetting('${m.id}',false)">Reopen betting</button>`:(!lk?`<button class="ghost small" style="margin-top:8px" onclick="closeBetting('${m.id}',true)">🔒 Close betting</button>`:'')):'';
+    h+=`<div class="mcard"><h3>${esc(m.pa)} v ${esc(m.pb)}</h3><div class="sub2">${esc(m.round)} · first to ${m.ft} · stake ${gbp(stakeOf(m))}${first&&carry>0?' · 🔥 rollover '+gbp(carry):''}${es?' · est '+esc(ukTime(es.t)):''} ${got?'· <span class="pos">✅ picked'+(m.pt&&m.pt[who]?' '+ptShort(m.pt[who]):'')+'</span>':(inn&&!dis?'· <span class="neg">⚠ no pick yet</span>':'')}</div>${state}${sel}${chips}${admbtn}</div>`;
     first=false;
   });
   return h;
@@ -2322,6 +2327,23 @@ function allOpenIn(){
   if(!confirm('Put all '+act.length+' players into '+open.length+' open matches?'))return;
   open.forEach(m=>act.forEach(n=>{m.entrants[n]=true}));
   logAdd('Everyone put in '+open.length+' open matches');save();render();
+}
+
+
+/* ---------- close betting ---------- */
+function closeBetting(id,on){
+  const m=S.matches.find(x=>x.id===id);if(!m)return;
+  if(on){if(!confirm('Close betting on '+m.pa+' v '+m.pb+'?\n\nNobody can enter or change a pick after this. You can reopen it later.'))return;
+    upd(id,x=>{x.closed=true;x.closedAt=Date.now();x.unlock=false})}
+  else upd(id,x=>{x.closed=false;x.closedAt=0})
+}
+function closeNextSession(){
+  const nx=nextMatches()[0];if(!nx){alert('No open matches');return}
+  const sid=nx.x.id,ms=S.matches.filter(m=>m.sessionId===sid&&!m.done&&!m.void&&!m.closed&&m.pa!=='TBC'&&m.pb!=='TBC');
+  if(!ms.length){alert('Betting is already closed on every open match in that session');return}
+  if(!confirm('Close betting on '+ms.length+' match'+(ms.length===1?'':'es')+' in '+nx.x.label+' '+dayName(nx.x.date)+' '+nx.x.time+'?\n\nNobody can enter or change a pick after this. You can reopen any match later.'))return;
+  const t=Date.now();ms.forEach(m=>{m.closed=true;m.closedAt=t;m.unlock=false});
+  logAdd('Betting closed on '+ms.length+' matches ('+nx.x.label+' '+dayName(nx.x.date)+')');save();render();
 }
 
 try{if(location.hash==='#wall')S.ui.view='wall'}catch(e){}
