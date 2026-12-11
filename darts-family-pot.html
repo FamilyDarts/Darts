@@ -711,7 +711,7 @@ function addSession(){
 }
 function delMatch(id){if(confirm('Delete this match?')){const dm=S.matches.find(m=>m.id===id);if(dm)logAdd('Deleted match '+dm.pa+' v '+dm.pb);S.matches=S.matches.filter(m=>m.id!==id);save();render()}}
 function logAdd(msg){S.log=S.log||[];S.log.push({t:Date.now(),m:msg});if(S.log.length>300)S.log.splice(0,S.log.length-300)}
-function mSnap(m){return JSON.stringify({p:m.picks,e:m.extra,o:m.opicks,r:m.result,d:m.done,v:m.void,oi:m.othersIn,st:m.stake,g:m.goes,pa:m.pa,pb:m.pb,s:m.sessionId,ow:m.otherWinners,n:m.nine,nt:m.note,u:m.unlock,cl:m.closed})}
+function mSnap(m){return JSON.stringify({p:m.picks,e:m.extra,o:m.opicks,r:m.result,d:m.done,v:m.void,oi:m.othersIn,st:m.stake,g:m.goes,pa:m.pa,pb:m.pb,s:m.sessionId,ow:m.otherWinners,n:m.nine,t7:m.t170,nt:m.note,u:m.unlock,cl:m.closed})}
 function logDiff(m,bs){
   const b=JSON.parse(bs),t=m.pa+' v '+m.pb;
   if(!!b.d!==!!m.done){logAdd(m.done?(m.void?'Voided ':'Settled ')+t+(m.void?'':' '+m.result):'Reopened '+t);return}
@@ -724,6 +724,7 @@ function logDiff(m,bs){
   if(b.pa!==m.pa||b.pb!==m.pb)ch.push('players now '+t);
   if((b.s||null)!==(m.sessionId||null))ch.push('moved session');
   if(JSON.stringify(b.n||[])!==JSON.stringify(m.nine||[]))ch.push('9-darters changed');
+  if(JSON.stringify(b.t7||[])!==JSON.stringify(m.t170||[]))ch.push('170 checkouts changed');
   if(JSON.stringify(b.ow||[])!==JSON.stringify(m.otherWinners||[]))ch.push('manual winners changed');
   if((b.nt||'')!==(m.note||''))ch.push('note edited');
   if(!!b.cl!==!!m.closed)ch.push(m.closed?'betting closed':'betting reopened');
@@ -805,6 +806,17 @@ function newOI(id,v){addToAllOpen(v)}
 function allOI(id){upd(id,x=>{x.othersIn=[...S.otherPlayers]})}
 function addNine(id,v){v=(v||'').trim();if(!v)return;upd(id,x=>{(x.nine=x.nine||[]).push(v)})}
 function delNine(id,i){upd(id,x=>{x.nine.splice(i,1)})}
+function addT170(id,v){v=(v||'').trim();if(!v)return;upd(id,x=>{(x.t170=x.t170||[]).push(v)})}
+function delT170(id,i){upd(id,x=>{x.t170.splice(i,1)})}
+function t170List(){
+  const sess={};S.sessions.forEach(x=>sess[x.id]=x);
+  return S.matches.filter(m=>m.t170&&m.t170.length).sort((a,b)=>{const A=sess[a.sessionId],B=sess[b.sessionId];return (A?sKey(A):'z')<(B?sKey(B):'z')?-1:1});
+}
+const t170N=()=>t170List().reduce((a,m)=>a+m.t170.length,0);
+function t170Html(){
+  const L=t170List(),n=t170N();
+  return `<div class="sbox" style="margin-top:14px"><h3>🎯 170 checkouts seen (${n})</h3>${n?`<table><tr><th>Player</th><th>Match</th><th>Round</th></tr>${L.flatMap(m=>m.t170.map(pn=>`<tr><td><b>${esc(pn)}</b></td><td>${esc(m.pa)} v ${esc(m.pb)}</td><td>${esc(m.round)}</td></tr>`)).join('')}</table>`:'<div class="msg" style="margin:0">None yet. Add one on the match under “170 checkouts” when you see it.</div>'}</div>`;
+}
 function nineList(){
   const sess={};S.sessions.forEach(x=>sess[x.id]=x);
   return S.matches.filter(m=>m.nine&&m.nine.length).sort((a,b)=>{const A=sess[a.sessionId],B=sess[b.sessionId];return (A?sKey(A):'z')<(B?sKey(B):'z')?-1:1});
@@ -1031,7 +1043,7 @@ function renderWall(order,info,tot,carry,locked){
     return `<div class="prow"><span class="rk">${i+1}</span><span class="pnm"><b>${esc(p.n)}${p.fam?'<span class="fam-t">FAMILY</span>':''}${badgeHtml(bdW,(p.fam?'f:':'o:')+p.n)}</b><small>${p.g?Math.round(p.w/p.g*100)+'% · '+p.w+'/'+p.g+' right':'no games yet'}</small></span><span class="fm">${dots}</span><span class="net ${net>=0?'pos':'neg'}">${gbp(net)}</span></div>`}).join('');
   const nine=nineList().reduce((a,m)=>a+m.nine.length,0);
   const sched=S.matches.filter(m=>m.sessionId&&S.sessions.some(x=>x.id===m.sessionId)).length;
-  const side=`<div class="side"><div class="sp on" data-p="0"><h3>Leaderboard · ${list.length} player${list.length===1?'':'s'}</h3><div class="plist">${prow||'<div class="msg">No results yet</div>'}</div>${wallSpark(order,info)}<div class="kp"><div><b>${order.length}/${sched}</b><span>games played</span></div><div><b>${gbp(carry)}</b><span>rolling over</span></div><div><b>🎯 ${nine}</b><span>nine-darters</span></div></div></div>${wallPanels(order,info,carry,up,ppl,bdW)}<div class="dots"><i class="on"></i><i></i><i></i><i></i></div></div>`;
+  const side=`<div class="side"><div class="sp on" data-p="0"><h3>Leaderboard · ${list.length} player${list.length===1?'':'s'}</h3><div class="plist">${prow||'<div class="msg">No results yet</div>'}</div>${wallSpark(order,info)}<div class="kp"><div><b>${order.length}/${sched}</b><span>games played</span></div><div><b>${gbp(carry)}</b><span>rolling over</span></div><div><b>🎯 ${nine}</b><span>nine-darters</span></div><div><b>🎯 ${t170N()}</b><span>170 checkouts</span></div></div></div>${wallPanels(order,info,carry,up,ppl,bdW)}<div class="dots"><i class="on"></i><i></i><i></i><i></i></div></div>`;
   // ticker
   const rec=[...order].reverse().slice(0,6).map(m=>{const o=info[m.id];return `<span><em>RESULT</em>${esc(m.pa)} ${esc(m.result)} ${esc(m.pb)} · ${o.rolled?'rolled over '+gbp(o.pot):'won by '+o.winners.concat(o.otherWinners||[]).map(esc).join(', ')+' ('+gbp(o.share)+' each)'}${(m.nine&&m.nine.length)?' · 🎯 NINE-DARTER':''}</span>`});
   const nxt=up.map(({m,x})=>`<span><em>NEXT</em>${ukTime(estStart(m,x).t)} ${esc(m.pa)} v ${esc(m.pb)} · pot ${gbp(info[m.id].pot)}</span>`);
@@ -1279,7 +1291,7 @@ function wallPanels(order,info,carry,up,ppl,bdW){
   const topRes=Object.keys(res).sort((a,b)=>res[b]-res[a])[0];
   const nine=nineList().reduce((a,m)=>a+m.nine.length,0);
   const T=(v,k)=>`<div><b>${v}</b><span>${k}</span></div>`;
-  const p1=`<div class="sp" data-p="1"><h3>Highlights</h3><div class="hlg">${T(gbp(staked),'staked by everyone')}${T(gbp(paid),'paid out')}${T(rolls+(maxRun>1?' (best run '+maxRun+')':''),'rollovers')}${T(gbp(maxPot),'biggest pot'+(maxPotM?' · '+esc(short(maxPotM.pa))+' v '+esc(short(maxPotM.pb)):''))}${T(pl?Math.round(pl.w/pl.g*100)+'%':'–','best hit rate'+(pl?' · '+esc(pl.n):''))}${T(fire?'🔥 '+bdW[fire].fire:'–','hottest streak'+(fire?' · '+esc(fire.slice(2)):''))}${T(topRes||'–','most common result')}${T('🎯 '+nine,'nine-darters')}</div></div>`;
+  const p1=`<div class="sp" data-p="1"><h3>Highlights</h3><div class="hlg">${T(gbp(staked),'staked by everyone')}${T(gbp(paid),'paid out')}${T(rolls+(maxRun>1?' (best run '+maxRun+')':''),'rollovers')}${T(gbp(maxPot),'biggest pot'+(maxPotM?' · '+esc(short(maxPotM.pa))+' v '+esc(short(maxPotM.pb)):''))}${T(pl?Math.round(pl.w/pl.g*100)+'%':'–','best hit rate'+(pl?' · '+esc(pl.n):''))}${T(fire?'🔥 '+bdW[fire].fire:'–','hottest streak'+(fire?' · '+esc(fire.slice(2)):''))}${T(topRes||'–','most common result')}${T('🎯 '+nine,'nine-darters')}${T('🎯 '+t170N(),'170 checkouts')}</div></div>`;
   const rec=[...order].reverse().slice(0,7).map(m=>{const o=info[m.id],w=[...o.winners,...(o.otherWinners||[])];return `<div><span>${esc(short(m.pa))} <b>${esc(m.result)}</b> ${esc(short(m.pb))}</span><span>${w.length?esc(w.slice(0,3).join(', '))+(w.length>3?' +'+(w.length-3):'')+' · '+gbp(o.share):'rolled '+gbp(o.pot)}</span></div>`}).join('')||'<div><span>No results yet</span><span></span></div>';
   const nx=up.slice(0,5).map(({m,x})=>`<div><span>${ukTime(estStart(m,x).t)} · ${esc(short(m.pa))} v ${esc(short(m.pb))}</span><span>pot ${gbp(info[m.id].pot)}</span></div>`).join('');
   const p2=`<div class="sp" data-p="2"><h3>Latest results</h3><div class="rl">${rec}</div><h3 style="margin-top:.4em">Coming up</h3><div class="rl">${nx||'<div><span>Nothing scheduled</span><span></span></div>'}</div></div>`;
@@ -1424,7 +1436,9 @@ function matchHtml(m,o,carry){
   const fam=o.ents.length,oth=othersOf(m),plTag=`<span class="tag" title="Players in this game: family plus other players">👥 ${fam+oth} player${fam+oth===1?'':'s'}</span> `;
   const potLine=m.void?'No pot (void)':m.done?`${plTag}Pot: <span class="pot">${gbp(o.pot)}</span>${o.carryIn?` <span class="tag roll">incl. ${gbp(o.carryIn)} rollover</span>`:''}`
     :`${plTag}Pot: <span class="pot">${gbp(o.pot)}</span>${carry?` <span class="tag roll">+ ${gbp(carry)} rollover if settled next</span>`:''}`;
-  const nineTag=(m.nine&&m.nine.length)?` <span class="tag roll">🎯 9-darter${m.nine.length>1?' ×'+m.nine.length:''}: ${m.nine.map(esc).join(', ')}</span>`:'';
+  const t7Tag=(m.t170&&m.t170.length)?` <span class="tag roll">🎯 170${m.t170.length>1?' ×'+m.t170.length:''}: ${m.t170.map(esc).join(', ')}</span>`:'';
+  const nineTag0=(m.nine&&m.nine.length)?` <span class="tag roll">🎯 9-darter${m.nine.length>1?' ×'+m.nine.length:''}: ${m.nine.map(esc).join(', ')}</span>`:'';
+  const nineTag=nineTag0+t7Tag;
   const mst=m.void?'void':m.done?(o.rolled?'rolled':'settled'):'';
   const resTag=(m.done&&!m.void)?`<span class="mres">${esc(m.result)}</span>`:'<span class="mvs">v</span>';
   const head=`<div class="mscore" onclick="tog('${key}',false)">
@@ -1475,9 +1489,14 @@ function matchHtml(m,o,carry){
       <select onchange="if(this.value){addNine('${m.id}',this.value)}"><option value="">+ Add 9-darter by…</option>${[m.pa,m.pb].filter(n=>n&&n!=='TBC').map(n=>`<option>${esc(n)}</option>`).join('')}</select>
       <input type="text" style="width:130px;padding:5px 8px" placeholder="or type name" onchange="addNine('${m.id}',this.value)">
     </div>
+    <div class="ow"><label>🎯 170 checkouts</label>
+      ${(m.t170||[]).map((n,i)=>`<span class="tag roll">${esc(n)} <a href="#" onclick="delT170('${m.id}',${i});return false" style="color:var(--bad);text-decoration:none">✕</a></span>`).join('')||'<span class="msg" style="margin:0">none</span>'}
+      <select onchange="if(this.value){addT170('${m.id}',this.value)}"><option value="">+ Add 170 by…</option>${[m.pa,m.pb].filter(n=>n&&n!=='TBC').map(n=>`<option>${esc(n)}</option>`).join('')}</select>
+      <input type="text" style="width:130px;padding:5px 8px" placeholder="or type name" onchange="addT170('${m.id}',this.value)">
+    </div>
 `;
   const others=namedIn(m).length?`<div class="ogrid">${namedIn(m).map(n=>{const won=m.done&&(info_win(m,n));return `<div class="opl ${won?'win':''}"><span class="on" title="${esc(n)}">${esc(n)}</span>${Array.from({length:goesOf(m)},(_,k)=>`<select ${(m.done||pk)?'disabled':''} onchange="setOPick('${m.id}','${jsq(esc(n))}',${k},this.value)">${scoreOpts(m,((m.opicks&&m.opicks[n])||[])[k]||'')}</select>`).join('')}${ptStamp(m,n)}${m.done?'':` <a href="#" class="ox" title="Remove from this match" onclick="removeOI('${m.id}','${jsq(esc(n))}');return false">✕</a>`}</div>`}).join('')}</div>`:'<div class="msg" style="margin:0 0 6px">No other players added yet.</div>';
-  const nw=(m.nine||[]).length,mw=(m.otherWinners||[]).length;
+  const nw=(m.nine||[]).length+(m.t170||[]).length,mw=(m.otherWinners||[]).length;
   return `<div class="match mc ${mst}">${head}${heat}
     <div class="mact">
       <div class="fs"><label>Final score (${esc(short(m.pa))}-${esc(short(m.pb))})</label>
@@ -1488,7 +1507,7 @@ function matchHtml(m,o,carry){
       ${(!m.done&&m.sessionId)?`<span class="ordbtn">Running order <button class="ghost small" title="Earlier in the session" onclick="moveOrd('${m.id}',-1)">▲</button><button class="ghost small" title="Later in the session" onclick="moveOrd('${m.id}',1)">▼</button></span>`:''}
     </div>
     <div class="msec"><h4>Picks</h4><div class="players">${pl}</div></div>
-    ${fold('n','🎯 9-darters &amp; manual winners',(nw?nw+' nine-darter'+(nw>1?'s':'')+' · ':'')+(mw?mw+' manual winner'+(mw>1?'s':''):'none set'),nineIn)}
+    ${fold('n','🎯 9-darters, 170s &amp; manual winners',(nw?nw+' 9-darter/170 highlight'+(nw>1?'s':'')+' · ':'')+(mw?mw+' manual winner'+(mw>1?'s':''):'none set'),nineIn)}
     ${fold('w','🔮 What-if: who wins with each score?',nobodyN+' score'+(nobodyN===1?'':'s')+' with no winner',wtable)}
     ${fold('s','⚙ Match settings',`${gbp(stakeOf(m))} stake · ${goesOf(m)} go${goesOf(m)>1?'es':''} each · ${esc(m.pa)} v ${esc(m.pb)}`,settings)}
   </div>`;
@@ -1700,7 +1719,7 @@ function renderStats(order,info,tot,carry,locked,otherTot){
     order.forEach(m=>{const o=info[m.id];S.names.forEach(n=>{if(o.ents.includes(n)){tot[n].staked+=stakeN(m,n);if(o.winners.includes(n))tot[n].won+=o.share}});(o.otherWinners||[]).forEach(n=>{const x=otherTot[n]=otherTot[n]||{wins:0,won:0};x.wins++;x.won=round2(x.won+o.share)})});
   }
   const bd=badgeMap(order,info);
-  if(!order.length){el.innerHTML=fsel+'<div class="msg">'+(allOrder.length?'No settled games in this round yet.':'Stats appear once the first match is settled.')+'</div>'+nineHtml();return}
+  if(!order.length){el.innerHTML=fsel+'<div class="msg">'+(allOrder.length?'No settled games in this round yet.':'Stats appear once the first match is settled.')+'</div>'+nineHtml()+t170Html();return}
   let moneyIn=0,paidOut=0,rolls=0,chain=0,maxChain=0,maxPot=0,maxPotM=null,potSum=0,decided=0;
   const per={};S.names.forEach(n=>per[n]={games:0,wins:0,missed:0,locked:0,seq:[],picks:{},bigWin:0});
   const results={},allPicks={},rounds={};
@@ -1795,12 +1814,12 @@ function renderStats(order,info,tot,carry,locked,otherTot){
   const ppl=[...S.names.map(n=>({n,g:per[n].games,w:per[n].wins,big:per[n].bigWin})),...onames.map(n=>({n:n+' (other)',g:op[n].games,w:op[n].wins,big:op[n].big}))];
   const elig=ppl.filter(q=>q.g>=3).sort((a,b)=>b.w/b.g-a.w/a.g||b.g-a.g)[0],bigW=ppl.filter(q=>q.big>0).sort((a,b)=>b.big-a.big)[0];
   const hl=(elig?tile('Best hit rate',pct(elig.w,elig.g),`${esc(elig.n)} · ${elig.w}/${elig.g} (min 3 games)`):'')+(bigW?tile('Biggest single win',gbp(bigW.big),esc(bigW.n)):'');
-  el.innerHTML=`${championBlock(info)}${fsel}<div class="tiles">${tiles}${hl}${tile('Nine-darters seen','🎯 '+nineTotal)}</div>
+  el.innerHTML=`${championBlock(info)}${fsel}<div class="tiles">${tiles}${hl}${tile('Nine-darters seen','🎯 '+nineTotal)}${tile('170 checkouts seen','🎯 '+t170N())}</div>
     <div class="scroll"><table>
       <tr><th>Player</th><th class="r">Games</th><th class="r">Correct</th><th class="r">Hit rate</th><th class="r">Streak now</th><th class="r">Best streak</th><th class="r">Worst dry run</th><th class="r">Avg win</th><th class="r">Biggest win</th><th class="r">Staked</th><th class="r">Won</th><th class="r">Net</th><th class="r">ROI</th><th class="r">Missed</th><th>Favourite pick</th></tr>${rows}</table></div>
     <div class="msg">Streaks count correct picks (W) or misses (L) in the order games were settled, only for games the player was in. "Missed" = games sat out (🔒 = locked out by a rollover). Badges: 🔥 3+ correct in a row · 🎯 only winner of a game · 💰 won a game that had a rollover.</div>
     <div class="scroll" style="margin-top:12px"><table>
-      <tr><th>Round</th><th class="r">Games settled</th><th class="r">Total staked</th><th class="r">Games won</th><th class="r">Rollovers</th></tr>${rrows}</table></div>${otherBlock}${extra}${nineHtml()}${settleHtml(allOrder,info,carry)}`;
+      <tr><th>Round</th><th class="r">Games settled</th><th class="r">Total staked</th><th class="r">Games won</th><th class="r">Rollovers</th></tr>${rrows}</table></div>${otherBlock}${extra}${nineHtml()}${t170Html()}${settleHtml(allOrder,info,carry)}`;
 }
 function exportData(){
   const a=document.createElement('a');
@@ -1819,7 +1838,7 @@ function resetAll(){
       const keep={archive:S.archive,ui:S.ui,otherPlayers:S.otherPlayers,names:S.names,roundStakes:S.roundStakes};
       const f=fresh();Object.assign(f,keep);S=ensure(f);save();render()}
   }else if(confirm('Clear all picks and results for '+S.season.label+'? The fixtures and sessions are kept. Other seasons are kept.')){
-    S.matches.forEach(m=>{m.picks={};m.extra={};m.opicks={};m.othersIn=[];m.otherWinners=[];m.nine=[];m.result='';m.done=false;m.void=false;m.advance='';m.wd='';m.settledAt=0});
+    S.matches.forEach(m=>{m.picks={};m.extra={};m.opicks={};m.othersIn=[];m.otherWinners=[];m.nine=[];m.t170=[];m.result='';m.done=false;m.void=false;m.advance='';m.wd='';m.settledAt=0});
     S.paid={};save();render()}
 }
 // ---------- shared data file (Chrome/Edge on desktop) ----------
