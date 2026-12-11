@@ -336,7 +336,7 @@
   <h2>Players</h2>
   <div id="opList" class="row" style="gap:6px 10px;margin-bottom:8px"></div>
   <div class="row" style="margin-bottom:8px"><button class="ghost small" onclick="allOpenIn()">Put everyone in all open matches</button></div>
-  <div class="row"><input type="text" id="opNew" placeholder="Name" style="width:180px" onkeydown="if(event.key==='Enter')addOtherFromBox()"><label style="display:inline-flex;margin:0 6px;gap:4px;align-items:center;font-size:.8rem"><input type="checkbox" id="opFree"> takes part without paying</label><button class="small" onclick="addOtherFromBox()">Add</button></div>
+  <div class="row"><input type="text" id="opNew" placeholder="Name" style="width:180px" onkeydown="if(event.key==='Enter')addOtherFromBox()"><label style="display:inline-flex;margin:0 6px;gap:4px;align-items:center;font-size:.8rem"><input type="checkbox" id="opFree"> takes part: no stake, no payout</label><button class="small" onclick="addOtherFromBox()">Add</button></div>
   <div class="msg">Everyone is in one list. New names are added to every open match. Remove someone with the ✕ to take them out of all open matches (if they have finished games they stay on the leaderboard).</div>
 </div>
 <div class="card" data-card="preflight">
@@ -1105,7 +1105,7 @@ async function copyText(t){
 function leaderList(order,info){
   const q={};
   order.forEach(m=>{const o=info[m.id];
-    o.ents.forEach(n=>{const p=q['f:'+n]=q['f:'+n]||{n,fam:true,st:0,won:0};p.st=round2(p.st+stakeN(m,n));if(o.winners.includes(n))p.won=round2(p.won+o.share)});
+    o.ents.forEach(n=>{const p=q['f:'+n]=q['f:'+n]||{n,fam:true,st:0,won:0};p.st=round2(p.st+stakeN(m,n));if(o.fe&&o.fe.includes(n)){p.free=true;p.hypSt=round2((p.hypSt||0)+stakeOf(m));p.hyp=round2((p.hyp||0)+((o.hyp||{})[n]||0))}if(o.winners.includes(n))p.won=round2(p.won+o.share)});
     namedIn(m).forEach(n=>{const p=q['o:'+n]=q['o:'+n]||{n,fam:false,st:0,won:0};p.st=round2(p.st+stakeOf(m));if((o.otherWinners||[]).includes(n))p.won=round2(p.won+o.share)});
   });
   S.names.forEach(n=>{if(!q['f:'+n])q['f:'+n]={n,fam:true,st:0,won:0}});
@@ -1118,7 +1118,7 @@ function daySummary(){
   const last=ukd(order[order.length-1].settledAt),today=order.filter(m=>ukd(m.settledAt)===last);
   const lines=today.map(m=>{const o=info[m.id],w=[...o.winners,...(o.otherWinners||[])];
     return '• '+m.pa+' '+m.result+' '+m.pb+' – '+(w.length?w.join(', ')+' won '+gbp(o.share)+(w.length>1?' each':''):'nobody picked it, '+gbp(o.pot)+' rolls over')});
-  const lb=leaderList(order,info).slice(0,10).map((p,i)=>(i+1)+'. '+p.n+' '+(p.won-p.st>=0?'+':'')+gbp(round2(p.won-p.st)));
+  const lb=leaderList(order,info).slice(0,10).map((p,i)=>(i+1)+'. '+p.n+' '+(p.won-p.st>=0?'+':'')+gbp(round2(p.won-p.st))+(p.hypSt?' (no stake; could have won '+gbp(p.hyp||0)+')':''));
   return '🎯 Darts Pot – results for '+new Date(last+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})+'\n'+lines.join('\n')+'\n\nLeaderboard:\n'+lb.join('\n')+(carry>0?'\n\nRolling over: '+gbp(carry):'');
 }
 function nextSummary(){
@@ -1307,8 +1307,9 @@ function setPanel(i){
 }
 setInterval(()=>{try{if(S.ui.view==='wall'&&!document.hidden)setPanel(wallPanel+1)}catch(e){}},20000);
 function confirmSettle(m,result){
-  const win=[...S.names.filter(n=>m.entrants[n]&&picksOf(m,n).includes(result)),...namedIn(m).filter(n=>picksOfO(m,n).includes(result))];
+  const win=[...S.names.filter(n=>m.entrants[n]&&!isFreeFor(m,n)&&picksOf(m,n).includes(result)),...namedIn(m).filter(n=>picksOfO(m,n).includes(result))];
   let t='Settle '+m.pa+' v '+m.pb+' as '+result+'?\n\n'+(win.length?'Picked '+result+': '+win.join(', '):'Nobody picked '+result+' – the pot rolls over (unless you added manual winners)');
+  {const fh=S.names.filter(n=>m.entrants[n]&&isFreeFor(m,n)&&picksOf(m,n).includes(result));if(fh.length)t+='\n\nCorrect but no stake, so not paid: '+fh.join(', ')}
   if(stakeTbd(m))t+='\n\n⚠ No stake is set for '+m.round+', so the pot is £0.00.';
   return confirm(t);
 }
@@ -1397,11 +1398,14 @@ function compute(){
     const pot=round2(carry+stakeOf(m)*payCount(m,ents));
     const o={pot,carryIn:carry,winners:[],otherWinners:[],share:0,rolled:false,ents,excluded};
     ents.forEach(n=>tot[n].staked+=stakeN(m,n));
-    const w=ents.filter(n=>picksOf(m,n).includes(m.result));
+    const w=ents.filter(n=>picksOf(m,n).includes(m.result)&&!isFreeFor(m,n));
     if(carry>0)skipped.forEach(n=>locked.add(n));   // missed a game while previous match was a rollover
     const ow=[...new Set([...namedIn(m).filter(n=>picksOfO(m,n).includes(m.result)),...(m.otherWinners||[])])];
     if(w.length+ow.length){o.winners=w;o.otherWinners=ow;o.share=round2(pot/(w.length+ow.length));w.forEach(n=>tot[n].won+=o.share);ow.forEach(n=>{const x=otherTot[n]=otherTot[n]||{wins:0,won:0};x.wins++;x.won=round2(x.won+o.share)});carry=0;locked.clear()}
     else{o.rolled=true;carry=pot}
+    {const fe=ents.filter(n=>isFreeFor(m,n)),fh=fe.filter(n=>picksOf(m,n).includes(m.result)),dn=w.length+ow.length+fh.length;
+     o.hyp={};o.fe=fe;
+     if(fe.length&&!m.void){const hs=dn?round2((pot+stakeOf(m)*fe.length)/dn):0;fe.forEach(n=>{tot[n].hypSt=round2((tot[n].hypSt||0)+stakeOf(m));if(fh.includes(n)){o.hyp[n]=hs;tot[n].hyp=round2((tot[n].hyp||0)+hs)}})}}
     info[m.id]=o;
   });
   S.matches.filter(m=>!m.done||!m.result).forEach(m=>{
@@ -1443,16 +1447,16 @@ function matchHtml(m,o,carry){
     const inn=!out&&!!m.entrants[n],win=m.done&&o.winners.includes(n);
     return `<div class="pl ${win?'win':''} ${out?'out':''}">
       <input type="checkbox" ${inn?'checked':''} ${(m.done||out||pk)?'disabled':''} onchange="upd('${m.id}',x=>x.entrants['${jsq(esc(n))}']=this.checked)">
-      <span class="n">${esc(n)}</span>
+      <span class="n">${esc(n)}</span>${isFreeFor(m,n)?'<span class="tag" title="Takes part without paying a stake and is not paid out">no stake</span>':''}
       ${out?'<span class="tag lock">🔒 rollover lock</span>':`<select ${(!inn||m.done||pk)?'disabled':''} onchange="upd('${m.id}',x=>{x.picks['${jsq(esc(n))}']=this.value;(x.pt=x.pt||{})['${jsq(esc(n))}']=Date.now()})">${scoreOpts(m,m.picks[n]||'')}</select>${[1,2].slice(0,goesOf(m)-1).map(k=>`<select title="Go ${k+1}" ${(!inn||m.done||pk)?'disabled':''} onchange="upd('${m.id}',x=>{x.extra=x.extra||{};(x.extra['${jsq(esc(n))}']=x.extra['${jsq(esc(n))}']||[])[${k-1}]=this.value;(x.pt=x.pt||{})['${jsq(esc(n))}']=Date.now()})">${scoreOpts(m,((m.extra&&m.extra[n])||[])[k-1]||'')}</select>`).join('')}${ptStamp(m,n)}`}
     </div>`}).join('');
   const pm=pickMap(m,o),cnt=c=>pm.by[c].f.length+pm.by[c].o.length,mxc=Math.max(1,...pm.cols.map(cnt));
   const unp=m.done?[]:[...o.ents.filter(n=>!picksOf(m,n).length),...namedIn(m).filter(n=>!picksOfO(m,n).length)];
   const heat=`<div class="heat"><span class="hl">Pick spread</span>${pm.cols.map(c=>{const t=cnt(c),names=[...pm.by[c].f,...pm.by[c].o];return `<div class="hc ${t?'':'z'}" style="--i:${(t/mxc).toFixed(2)}" title="${esc(names.join(', ')||'nobody')}"><b>${c}</b><i>${t||'–'}</i></div>`}).join('')}${unp.length?`<span class="un">⚠ Still to pick: ${unp.slice(0,5).map(esc).join(', ')}${unp.length>5?' +'+(unp.length-5)+' more':''}</span>`:''}</div>${m.note?`<div class="mnote">📝 ${esc(m.note)}</div>`:''}`;
   const potTot=round2(o.pot+((m.done||m.void)?0:(carry||0)));
-  const wrows=pm.cols.map(c=>{const f=pm.by[c].f,oo=[...new Set([...pm.by[c].o,...(m.otherWinners||[])])],n=f.length+oo.length,q=c.split('-').map(Number);
-    return `<tr><td><b>${c}</b> ${esc(short(q[0]>q[1]?m.pa:m.pb))}</td><td>${[...f,...oo].map(esc).join(', ')||'<span class="msg" style="margin:0">nobody</span>'}</td><td class="num">${n?gbp(round2(potTot/n))+' each':'rolls over '+gbp(potTot)}</td></tr>`}).join('');
-  const nobodyN=pm.cols.filter(c=>!pm.by[c].f.length&&!pm.by[c].o.length&&!(m.otherWinners||[]).length).length;
+  const wrows=pm.cols.map(c=>{const f=pm.by[c].f.filter(n=>!isFreeFor(m,n)),ff=pm.by[c].f.filter(n=>isFreeFor(m,n)),oo=[...new Set([...pm.by[c].o,...(m.otherWinners||[])])],n=f.length+oo.length,q=c.split('-').map(Number);
+    return `<tr><td><b>${c}</b> ${esc(short(q[0]>q[1]?m.pa:m.pb))}</td><td>${[...f,...oo].map(esc).join(', ')||'<span class="msg" style="margin:0">nobody</span>'}${ff.length?` <span class="msg" style="margin:0">· ${ff.map(esc).join(', ')} (no stake, not paid)</span>`:''}</td><td class="num">${n?gbp(round2(potTot/n))+' each':'rolls over '+gbp(potTot)}</td></tr>`}).join('');
+  const nobodyN=pm.cols.filter(c=>!pm.by[c].f.filter(n=>!isFreeFor(m,n)).length&&!pm.by[c].o.length&&!(m.otherWinners||[]).length).length;
   const wtable=`<table class="wi"><tr><th>If it finishes…</th><th>Winners</th><th class="r">Payout</th></tr>${wrows}</table><div class="msg" style="margin-top:4px">Pot to win: ${gbp(potTot)}${(!m.done&&carry)?' (including '+gbp(carry)+' rollover)':''}.</div>`;
   const fold=(id,title,sum,inner)=>{const k='ms:'+m.id+':'+id,op=!isCol(k,true);
     return `<div class="msec fold"><div class="fh" onclick="tog('${k}',true)"><span class="chev">${op?'▾':'▸'}</span>${title}${op?'':` <span class="msg" style="margin:0">${sum}</span>`}</div>${op?`<div class="fb">${inner}</div>`:''}</div>`};
@@ -1559,7 +1563,7 @@ function render(){
   document.getElementById('matches').innerHTML=html;
 
   const rows=S.names.map(n=>{const t=tot[n],net=round2(t.won-t.staked);
-    return `<tr><td>${esc(n)}${locked.includes(n)?' <span class="tag lock">🔒</span>':''}</td><td class="num">${gbp(t.staked)}</td><td class="num">${gbp(t.won)}</td><td class="num ${net>=0?'pos':'neg'}">${gbp(net)}</td></tr>`}).join('');
+    return `<tr><td>${esc(n)}${locked.includes(n)?' <span class="tag lock">🔒</span>':''}${t.hypSt?` <span class="tag" title="Takes part without staking. If they had staked, they would have put in ${gbp(t.hypSt)} and won about ${gbp(t.hyp||0)} (estimate, ignores rollover knock-ons).">no stake · could have won ${gbp(t.hyp||0)}</span>`:''}</td><td class="num">${gbp(t.staked)}</td><td class="num">${gbp(t.won)}</td><td class="num ${net>=0?'pos':'neg'}">${gbp(net)}</td></tr>`}).join('');
   document.getElementById('board').innerHTML=`<tr><th>Player</th><th style="text-align:right">Staked</th><th style="text-align:right">Won</th><th style="text-align:right">Net</th></tr>${rows}`;
   {const tp=Object.values(tot).reduce((a,t)=>a+t.staked,0),tw=Object.values(tot).reduce((a,t)=>a+t.won,0);
    const dn=S.matches.filter(m=>m.done).length;
@@ -2161,7 +2165,7 @@ setInterval(()=>{
   .mchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .mchip{font-size:.78rem;border:1px solid var(--line);border-radius:99px;padding:3px 9px;color:var(--muted)}
   .mchip b{color:var(--text)}
-  .mrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+  .mrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
   .mrow:last-child{border-bottom:0}
   .mrow .rk{width:24px;color:var(--muted);font-weight:700}.mrow .nm{flex:1;font-weight:600}
   .mrow .nt{text-align:right;font-weight:700}.mrow small{display:block;color:var(--muted);font-weight:400}
@@ -2226,14 +2230,14 @@ function mobPicks(info,who,carry){
     const chips=show?`<div class="mchips">${ents.map(n=>`<span class="mchip">${esc(n)}: <b>${esc(picksOf(m,n).join(' & ')||'—')}</b>${m.pt&&m.pt[n]&&picksOf(m,n).length?`<small>${ptShort(m.pt[n])}</small>`:''}</span>`).join('')}${namedIn(m).map(n=>`<span class="mchip">${esc(n)}: <b>${esc(picksOfO(m,n).join(' & ')||'—')}</b></span>`).join('')}</div>`:`<div class="mnote" style="margin:8px 0 0">Others' picks show once the session starts.</div>`;
     const got=inn&&!rl&&cur.some(Boolean);
     const admbtn=me.admin?(m.closed?`<button class="ghost small" style="margin-top:8px" onclick="closeBetting('${m.id}',false)">Reopen betting</button>`:(!lk?`<button class="ghost small" style="margin-top:8px" onclick="closeBetting('${m.id}',true)">🔒 Close betting</button>`:'')):'';
-    h+=`<div class="mcard"><h3>${esc(m.pa)} v ${esc(m.pb)}</h3><div class="sub2">${esc(m.round)} · first to ${m.ft} · stake ${(S.free||{})[who]?'£0.00 (free entry)':gbp(stakeOf(m))}${first&&carry>0?' · 🔥 rollover '+gbp(carry):''}${es?' · est '+esc(ukTime(es.t)):''} ${got?'· <span class="pos">✅ picked'+(m.pt&&m.pt[who]?' '+ptShort(m.pt[who]):'')+'</span>':(inn&&!dis?'· <span class="neg">⚠ no pick yet</span>':'')}</div>${state}${sel}${chips}${admbtn}</div>`;
+    h+=`<div class="mcard"><h3>${esc(m.pa)} v ${esc(m.pb)}</h3><div class="sub2">${esc(m.round)} · first to ${m.ft} · stake ${(S.free||{})[who]?'£0.00 (takes part, not paid out)':gbp(stakeOf(m))}${first&&carry>0?' · 🔥 rollover '+gbp(carry):''}${es?' · est '+esc(ukTime(es.t)):''} ${got?'· <span class="pos">✅ picked'+(m.pt&&m.pt[who]?' '+ptShort(m.pt[who]):'')+'</span>':(inn&&!dis?'· <span class="neg">⚠ no pick yet</span>':'')}</div>${state}${sel}${chips}${admbtn}</div>`;
     first=false;
   });
   return h;
 }
 function mobBoard(order,info){
   const r=leaderList(order,info);
-  return `<div class="mcard">${r.map((p,i)=>{const net=round2(p.won-p.st);return `<div class="mrow"><span class="rk">${i+1}</span><span class="nm">${esc(p.n)}${nickH(p.n,'nk')}</span><span class="nt ${net>0?'pos':net<0?'neg':''}">${gbp(net)}<small>${gbp(p.won)} won · ${gbp(p.st)} in</small></span></div>`}).join('')||'No results yet.'}</div>`;
+  return `<div class="mcard">${r.map((p,i)=>{const net=round2(p.won-p.st);return `<div class="mrow"><span class="rk">${i+1}</span><span class="nm">${esc(p.n)}${nickH(p.n,'nk')}</span><span class="nt ${net>0?'pos':net<0?'neg':''}">${gbp(net)}<small>${gbp(p.won)} won · ${gbp(p.st)} in</small></span>${p.hypSt?`<span class="nk" style="flex-basis:100%;font-size:12px;opacity:.8">No stake · could have won ${gbp(p.hyp||0)} if staked</span>`:''}</div>`}).join('')||'No results yet.'}</div>`;
 }
 function mobResults(order,info){
   const r=[...order].reverse().slice(0,40);
@@ -2250,7 +2254,7 @@ function mobPlayers(){
       +`<button class="ghost small" onclick="adminMakeLogin('${q}')">${has?'Reset PIN':'Create login'}</button> `
       +(out?`<button class="small" onclick="addToAllOpen('${q}')">Re-add</button>`:`<button class="ghost small" style="color:var(--bad)" onclick="delOtherPlayer('${q}')">✕ Remove</button>`)+`</div>`}).join('');
   return `<div class="mcard"><h3>Players</h3><div class="sub2">Add or remove people. New players go into every open match.</div>${rows}
-  <input id="mpNew" type="text" placeholder="New player name" style="width:100%;font-size:1.05rem;padding:12px;margin-top:10px" onkeydown="if(event.key==='Enter')mobAddPlayer()"><label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:.9rem"><input type="checkbox" id="mpFree"> Takes part without paying</label><button style="width:100%;margin-top:8px;padding:12px" onclick="mobAddPlayer()">Add player</button></div>`;
+  <input id="mpNew" type="text" placeholder="New player name" style="width:100%;font-size:1.05rem;padding:12px;margin-top:10px" onkeydown="if(event.key==='Enter')mobAddPlayer()"><label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:.9rem"><input type="checkbox" id="mpFree"> Takes part: no stake, no payout</label><button style="width:100%;margin-top:8px;padding:12px" onclick="mobAddPlayer()">Add player</button></div>`;
 }
 function mobAddPlayer(){const el=document.getElementById('mpNew'),fr=document.getElementById('mpFree');const v=el?el.value.trim():'';if(addToAllOpen(v)){const nm=S.names.find(x=>x.toLowerCase()===v.toLowerCase());if(fr&&fr.checked&&nm)setFree(nm,true);el.value=''}}
 function mobMe(info,who){
@@ -2356,7 +2360,7 @@ function closeNextSession(){
 /* ---------- players who take part without paying ---------- */
 function setFree(n,on){
   S.free=S.free||{};if(on)S.free[n]=true;else delete S.free[n];
-  logAdd(n+(on?' now takes part without paying a stake':' now pays the stake'));save();render();
+  logAdd(n+(on?' now takes part with no stake and no payout':' now pays the stake'));save();render();
 }
 function addOtherFromBox(){
   const el=document.getElementById('opNew'),fr=document.getElementById('opFree');
