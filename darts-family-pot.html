@@ -53,7 +53,7 @@
   table{width:100%;border-collapse:collapse}
   th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-size:.9rem}
   th{color:var(--muted);font-weight:500;font-size:.75rem}
-  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   td input[type=number]{width:80px;padding:4px 8px}
   .pos{color:var(--good)}.neg{color:var(--bad)}
   .players{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
@@ -1031,16 +1031,16 @@ function renderWall(order,info,tot,carry,locked){
   }
   // people
   const ppl={};
-  S.names.forEach(n=>ppl['f:'+n]={n,fam:true,g:0,w:0,st:0,won:0,seq:[]});
+  S.names.forEach(n=>ppl['f:'+n]={n,fam:true,g:0,w:0,st:0,won:0,seq:[],free:!!S.free[n]});
   order.forEach(m=>{const o=info[m.id];
     S.names.forEach(n=>{if(o.ents.includes(n)){const p=ppl['f:'+n],hit=o.winners.includes(n);p.g++;p.seq.push(hit);p.st=round2(p.st+stakeN(m,n));if(hit){p.w++;p.won=round2(p.won+o.share)}}});
     namedIn(m).forEach(n=>{const p=ppl['o:'+n]=ppl['o:'+n]||{n,fam:false,g:0,w:0,st:0,won:0,seq:[]},hit=(o.otherWinners||[]).includes(n);p.g++;p.seq.push(hit);p.st=round2(p.st+stakeOf(m));if(hit){p.w++;p.won=round2(p.won+o.share)}});
   });
   const bdW=badgeMap(order,info);
-  const list=Object.values(ppl).sort((a,b)=>(b.won-b.st)-(a.won-a.st)||b.w-a.w);
+  const list=Object.values(ppl).sort((a,b)=>round2(b.won-b.st)-round2(a.won-a.st)||b.won-a.won||b.w-a.w||a.g-b.g||a.n.localeCompare(b.n));
   const prow=list.map((p,i)=>{const net=round2(p.won-p.st),last=p.seq.slice(-5);
     const dots=Array.from({length:5},(_,k)=>{const v=k<5-last.length?null:last[k-(5-last.length)];return `<i class="${v===null?'e':v?'w':''}"></i>`}).join('');
-    return `<div class="prow"><span class="rk">${i+1}</span><span class="pnm"><b>${esc(p.n)}${p.fam?'<span class="fam-t">FAMILY</span>':''}${badgeHtml(bdW,(p.fam?'f:':'o:')+p.n)}</b><small>${p.g?Math.round(p.w/p.g*100)+'% · '+p.w+'/'+p.g+' right':'no games yet'}</small></span><span class="fm">${dots}</span><span class="net ${net>=0?'pos':'neg'}">${gbp(net)}</span></div>`}).join('');
+    return `<div class="prow"><span class="rk">${i+1}</span><span class="pnm"><b>${esc(p.n)}${p.fam?'<span class="fam-t">FAMILY</span>':''}${badgeHtml(bdW,(p.fam?'f:':'o:')+p.n)}</b><small>${p.g?Math.round(p.w/p.g*100)+'% · '+p.w+'/'+p.g+' right':'no games yet'} · won ${gbp(p.won)}${p.free?' · no stake':''}</small></span><span class="fm">${dots}</span><span class="net ${net>=0?'pos':'neg'}">${gbp(net)}</span></div>`}).join('');
   const nine=nineList().reduce((a,m)=>a+m.nine.length,0);
   const sched=S.matches.filter(m=>m.sessionId&&S.sessions.some(x=>x.id===m.sessionId)).length;
   const side=`<div class="side"><div class="sp on" data-p="0"><h3>Leaderboard · ${list.length} player${list.length===1?'':'s'}</h3><div class="plist">${prow||'<div class="msg">No results yet</div>'}</div>${wallSpark(order,info)}<div class="kp"><div><b>${order.length}/${sched}</b><span>games played</span></div><div><b>${gbp(carry)}</b><span>rolling over</span></div><div><b>🎯 ${nine}</b><span>nine-darters</span></div><div><b>🎯 ${t170N()}</b><span>170 checkouts</span></div></div></div>${wallPanels(order,info,carry,up,ppl,bdW)}<div class="dots"><i class="on"></i><i></i><i></i><i></i></div></div>`;
@@ -1121,7 +1121,7 @@ function leaderList(order,info){
     namedIn(m).forEach(n=>{const p=q['o:'+n]=q['o:'+n]||{n,fam:false,st:0,won:0};p.st=round2(p.st+stakeOf(m));if((o.otherWinners||[]).includes(n))p.won=round2(p.won+o.share)});
   });
   S.names.forEach(n=>{if(!q['f:'+n])q['f:'+n]={n,fam:true,st:0,won:0}});
-  return Object.values(q).sort((a,b)=>(b.won-b.st)-(a.won-a.st));
+  return Object.values(q).sort((a,b)=>round2(b.won-b.st)-round2(a.won-a.st)||b.won-a.won||a.n.localeCompare(b.n));
 }
 function daySummary(){
   const {info,carry,order}=compute();
@@ -1581,7 +1581,7 @@ function render(){
   if(!html.includes('class="day"'))html+='<div class="msg">No matches match those filters.</div>';
   document.getElementById('matches').innerHTML=html;
 
-  const rows=S.names.map(n=>{const t=tot[n],net=round2(t.won-t.staked);
+  const rows=[...S.names].sort((x,y)=>round2(tot[y].won-tot[y].staked)-round2(tot[x].won-tot[x].staked)||tot[y].won-tot[x].won||x.localeCompare(y)).map(n=>{const t=tot[n],net=round2(t.won-t.staked);
     return `<tr><td>${esc(n)}${locked.includes(n)?' <span class="tag lock">🔒</span>':''}${t.hypSt?` <span class="tag" title="Takes part without staking. If they had staked, they would have put in ${gbp(t.hypSt)} and won about ${gbp(t.hyp||0)} (estimate, ignores rollover knock-ons).">no stake · could have won ${gbp(t.hyp||0)}</span>`:''}</td><td class="num">${gbp(t.staked)}</td><td class="num">${gbp(t.won)}</td><td class="num ${net>=0?'pos':'neg'}">${gbp(net)}</td></tr>`}).join('');
   document.getElementById('board').innerHTML=`<tr><th>Player</th><th style="text-align:right">Staked</th><th style="text-align:right">Won</th><th style="text-align:right">Net</th></tr>${rows}`;
   {const tp=Object.values(tot).reduce((a,t)=>a+t.staked,0),tw=Object.values(tot).reduce((a,t)=>a+t.won,0);
