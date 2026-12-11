@@ -2222,7 +2222,7 @@ function mobPicks(info,who,carry){
     else if(m.closed)state='<div class="sub2">🔒 Betting is closed on this game.</div>';
     else if(lk)state='<div class="sub2">🔒 Picks are locked – the session has started.</div>';
     const ents=fam?S.names.filter(n=>m.entrants[n]&&!(o.lockedNow||[]).includes(n)):[];
-    const show=lk||me.admin;
+    const show=true;
     const chips=show?`<div class="mchips">${ents.map(n=>`<span class="mchip">${esc(n)}: <b>${esc(picksOf(m,n).join(' & ')||'—')}</b>${m.pt&&m.pt[n]&&picksOf(m,n).length?`<small>${ptShort(m.pt[n])}</small>`:''}</span>`).join('')}${namedIn(m).map(n=>`<span class="mchip">${esc(n)}: <b>${esc(picksOfO(m,n).join(' & ')||'—')}</b></span>`).join('')}</div>`:`<div class="mnote" style="margin:8px 0 0">Others' picks show once the session starts.</div>`;
     const got=inn&&!rl&&cur.some(Boolean);
     const admbtn=me.admin?(m.closed?`<button class="ghost small" style="margin-top:8px" onclick="closeBetting('${m.id}',false)">Reopen betting</button>`:(!lk?`<button class="ghost small" style="margin-top:8px" onclick="closeBetting('${m.id}',true)">🔒 Close betting</button>`:'')):'';
