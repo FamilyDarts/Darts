@@ -147,7 +147,7 @@
   .wall .wbar{display:flex;justify-content:space-between;align-items:center;gap:1em}
   .wall .wtitle{font-size:1.5em;font-weight:800;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:.5em}
   .wall .wtitle span{color:var(--accent)}.wall .wtitle small{font-size:.5em;letter-spacing:.1em;color:var(--muted);font-weight:600;border:1px solid var(--line);border-radius:99px;padding:.2em .8em}
-  .wall .live{width:.55em;height:.55em;border-radius:50%;background:var(--board-red);box-shadow:0 0 0 0 var(--board-red);animation:pulse 2s infinite}
+  .wall .live:not(.cd){width:.55em;height:.55em;border-radius:50%;background:var(--board-red);box-shadow:0 0 0 0 var(--board-red);animation:pulse 2s infinite}
   @keyframes pulse{0%{box-shadow:0 0 0 0 #d6322caa}70%{box-shadow:0 0 0 .6em #d6322c00}100%{box-shadow:0 0 0 0 #d6322c00}}
   .wall .wright{display:flex;gap:1em;align-items:center}.wall .wclock{text-align:right;line-height:1.1}.wall .wclock b{font-size:2em;font-variant-numeric:tabular-nums}.wall .wclock small{display:block;color:var(--muted);font-size:.8em}
   .wall .wbtns{display:flex;flex-direction:column;gap:.3em}.wall .wbtns button{font-size:.6em}
