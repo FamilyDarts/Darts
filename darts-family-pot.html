@@ -1836,6 +1836,7 @@ function renderStats(order,info,tot,carry,locked,otherTot){
   ].join('');
   const rows=S.names.map(n=>{
     const p=per[n],t=tot[n],net=round2(t.won-t.staked),st=streaks(p.seq);
+    const hf=order.filter(m=>{const o=info[m.id];return o&&o.fe&&o.fe.includes(n)}),hy=round2(hf.reduce((a,m)=>a+((info[m.id].hyp||{})[n]||0),0)),hs=round2(hf.length?hf.reduce((a,m)=>a+stakeOf(m),0):0);
     const cur=st.curV===null?'–':`<span class="${st.curV?'pos':'neg'}">${st.curV?'W':'L'}${st.cur}</span>`;
     return `<tr><td>${esc(n)}${badgeHtml(bd,'f:'+n)}${locked.includes(n)?' <span class="tag lock">🔒</span>':''}</td>
       <td class="num">${p.games}</td><td class="num">${p.wins}</td><td class="num">${pct(p.wins,p.games)}</td>
@@ -1844,7 +1845,7 @@ function renderStats(order,info,tot,carry,locked,otherTot){
       <td class="num">${gbp(t.staked)}</td><td class="num">${gbp(t.won)}</td>
       <td class="num ${net>=0?'pos':'neg'}">${gbp(net)}</td>
       <td class="num ${net>=0?'pos':'neg'}">${t.staked?Math.round(net/t.staked*100)+'%':'–'}</td>
-      <td class="num">${p.missed}${p.locked?` + ${p.locked} 🔒`:''}</td><td>${topOf(p.picks)}</td></tr>`}).join('');
+      <td class="num">${p.missed}${p.locked?` + ${p.locked} 🔒`:''}</td><td class="num" title="${hf.length?'If they had staked '+gbp(hs)+' across '+hf.length+' game(s)':''}">${hf.length?gbp(hy):'–'}</td><td>${topOf(p.picks)}</td></tr>`}).join('');
   const rrows=Object.keys(rounds).sort((a,b)=>ROUNDS.indexOf(a)-ROUNDS.indexOf(b)).map(k=>{
     const r=rounds[k];return `<tr><td>${esc(k)}</td><td class="num">${r.games}</td><td class="num">${gbp(round2(r.moneyIn))}</td><td class="num">${r.decided}</td><td class="num">${r.rolled}</td></tr>`}).join('');
   // outside players: same stats as the family (only games they are named in)
@@ -1891,7 +1892,7 @@ function renderStats(order,info,tot,carry,locked,otherTot){
   const hl=(elig?tile('Best hit rate',pct(elig.w,elig.g),`${esc(elig.n)} · ${elig.w}/${elig.g} (min 3 games)`):'')+(bigW?tile('Biggest single win',gbp(bigW.big),esc(bigW.n)):'');
   el.innerHTML=`${championBlock(info)}${fsel}<div class="tiles">${tiles}${hl}${tile('Nine-darters seen','🎯 '+nineTotal)}${tile('170 checkouts seen','🎯 '+t170N())}</div>
     <div class="scroll"><table>
-      <tr><th>Player</th><th class="r">Games</th><th class="r">Correct</th><th class="r">Hit rate</th><th class="r">Streak now</th><th class="r">Best streak</th><th class="r">Worst dry run</th><th class="r">Avg win</th><th class="r">Biggest win</th><th class="r">Staked</th><th class="r">Won</th><th class="r">Net</th><th class="r">ROI</th><th class="r">Missed</th><th>Favourite pick</th></tr>${rows}</table></div>
+      <tr><th>Player</th><th class="r">Games</th><th class="r">Correct</th><th class="r">Hit rate</th><th class="r">Streak now</th><th class="r">Best streak</th><th class="r">Worst dry run</th><th class="r">Avg win</th><th class="r">Biggest win</th><th class="r">Staked</th><th class="r">Won</th><th class="r">Net</th><th class="r">ROI</th><th class="r">Missed</th><th class="r" title="What non-staking players would have won if they had staked">Could have won</th><th>Favourite pick</th></tr>${rows}</table></div>
     <div class="msg">Streaks count correct picks (W) or misses (L) in the order games were settled, only for games the player was in. "Missed" = games sat out (🔒 = locked out by a rollover). Badges: 🔥 3+ correct in a row · 🎯 only winner of a game · 💰 won a game that had a rollover.</div>
     <div class="scroll" style="margin-top:12px"><table>
       <tr><th>Round</th><th class="r">Games settled</th><th class="r">Total staked</th><th class="r">Games won</th><th class="r">Rollovers</th></tr>${rrows}</table></div>${otherBlock}${extra}${nineHtml()}${t170Html()}${settleHtml(allOrder,info,carry)}`;
