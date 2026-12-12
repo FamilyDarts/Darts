@@ -1089,9 +1089,10 @@ function renderWall(order,info,tot,carry,locked){
   });
   const bdW=badgeMap(order,info);
   const list=Object.values(ppl).sort((a,b)=>round2(b.won-b.st)-round2(a.won-a.st)||b.won-a.won||b.w-a.w||a.g-b.g||a.n.localeCompare(b.n));
+  const HR=hypRanks(order,info);
   const prow=list.map((p,i)=>{const net=round2(p.won-p.st),last=p.seq.slice(-5);
     const dots=Array.from({length:5},(_,k)=>{const v=k<5-last.length?null:last[k-(5-last.length)];return `<i class="${v===null?'e':v?'w':''}"></i>`}).join('');
-    return `<div class="prow${order.length&&i<3?` pod t${i+1}`:''}"><span class="rk">${i+1}</span><span class="pnm"><b>${esc(p.n)}${p.fam?'<span class="fam-t">FAMILY</span>':''}${badgeHtml(bdW,(p.fam?'f:':'o:')+p.n)}</b><small>${p.g?Math.round(p.w/p.g*100)+'% · '+p.w+'/'+p.g+' right':'no games yet'} · won ${gbp(p.won)}${p.free?' · no stake':''}</small></span><span class="fm">${dots}</span><span class="net ${net>=0?'pos':'neg'}">${gbp(net)}</span></div>`}).join('');
+    return `<div class="prow${order.length&&i<3?` pod t${i+1}`:''}"><span class="rk">${i+1}</span><span class="pnm"><b>${esc(p.n)}${p.fam?'<span class="fam-t">FAMILY</span>':''}${badgeHtml(bdW,(p.fam?'f:':'o:')+p.n)}</b><small>${p.g?Math.round(p.w/p.g*100)+'% · '+p.w+'/'+p.g+' right':'no games yet'} · won ${gbp(p.won)}${p.free?(HR[p.n]?' · no stake: '+hypTxt(HR[p.n])+' if staked':' · no stake'):''}</small></span><span class="fm">${dots}</span><span class="net ${net>=0?'pos':'neg'}">${gbp(net)}</span></div>`}).join('');
   const nine=nineList().reduce((a,m)=>a+m.nine.length,0);
   const sched=S.matches.filter(m=>m.sessionId&&S.sessions.some(x=>x.id===m.sessionId)).length;
   const side=`<div class="side"><div class="sp on" data-p="0"><h3>Leaderboard · ${list.length} player${list.length===1?'':'s'}</h3><div class="plist">${prow||'<div class="msg">No results yet</div>'}</div>${wallSpark(order,info)}</div>${wallPanels(order,info,carry,up,ppl,bdW)}<div class="dots"><i class="on"></i><i></i><i></i><i></i></div></div>`;
@@ -1171,6 +1172,13 @@ async function copyText(t){
   try{await navigator.clipboard.writeText(t)}catch(x){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
   toast('Copied – paste it into WhatsApp');
 }
+function hypRanks(order,info){
+  const L=leaderList(order,info),r={};
+  const real=L.filter(q=>!q.hypSt).map(q=>round2(q.won-q.st));
+  L.filter(q=>q.hypSt).forEach(q=>{const hn=round2((q.hyp||0)-q.hypSt);r[q.n]={rank:1+real.filter(x=>x>hn).length,net:hn,hyp:q.hyp||0,st:q.hypSt}});
+  return r;
+}
+const hypTxt=h=>`would be #${h.rank} (${h.net>=0?'+':''}${gbp(h.net)})`;
 function leaderList(order,info){
   const q={};
   order.forEach(m=>{const o=info[m.id];
@@ -1638,8 +1646,9 @@ function render(){
   if(!html.includes('class="day"'))html+='<div class="msg">No matches match those filters.</div>';
   document.getElementById('matches').innerHTML=html;
 
+  const HR=hypRanks(order,info);
   const rows=[...S.names].sort((x,y)=>round2(tot[y].won-tot[y].staked)-round2(tot[x].won-tot[x].staked)||tot[y].won-tot[x].won||x.localeCompare(y)).map(n=>{const t=tot[n],net=round2(t.won-t.staked);
-    return `<tr><td>${esc(n)}${locked.includes(n)?' <span class="tag lock">🔒</span>':''}${t.hypSt?` <span class="tag" title="Takes part without staking. If they had staked, they would have put in ${gbp(t.hypSt)} and won about ${gbp(t.hyp||0)} (estimate, ignores rollover knock-ons).">no stake · could have won ${gbp(t.hyp||0)}</span>`:''}</td><td class="num">${gbp(t.staked)}</td><td class="num">${gbp(t.won)}</td><td class="num ${net>=0?'pos':'neg'}">${gbp(net)}</td></tr>`}).join('');
+    return `<tr><td>${esc(n)}${locked.includes(n)?' <span class="tag lock">🔒</span>':''}${t.hypSt?` <span class="tag" title="Takes part without staking. If they had staked, they would have put in ${gbp(t.hypSt)} and won about ${gbp(t.hyp||0)} (estimate, ignores rollover knock-ons).">no stake · ${HR[n]?hypTxt(HR[n])+' if staked':'could have won '+gbp(t.hyp||0)}</span>`:''}</td><td class="num">${gbp(t.staked)}</td><td class="num">${gbp(t.won)}</td><td class="num ${net>=0?'pos':'neg'}">${gbp(net)}</td></tr>`}).join('');
   document.getElementById('board').innerHTML=`<tr><th>Player</th><th style="text-align:right">Staked</th><th style="text-align:right">Won</th><th style="text-align:right">Net</th></tr>${rows}`;
   {const tp=Object.values(tot).reduce((a,t)=>a+t.staked,0),tw=Object.values(tot).reduce((a,t)=>a+t.won,0);
    const dn=S.matches.filter(m=>m.done).length;
@@ -2322,8 +2331,8 @@ function mobDayTog(id){let a=[];try{a=JSON.parse(localStorage.getItem('darts-mob
 function mobDaysAll(shut){if(!shut){mobDaySave([]);render();return}
   mobDaySave([...new Set(nextMatches().filter(({m})=>m.pa!=='TBC'&&m.pb!=='TBC').map(({x})=>x.id))]);render()}
 function mobBoard(order,info){
-  const r=leaderList(order,info);
-  return `<div class="mcard">${r.map((p,i)=>{const net=round2(p.won-p.st);return `<div class="mrow"><span class="rk">${i+1}</span><span class="nm">${esc(p.n)}${nickH(p.n,'nk')}</span><span class="nt ${net>0?'pos':net<0?'neg':''}">${gbp(net)}<small>${gbp(p.won)} won · ${gbp(p.st)} in</small></span>${p.hypSt?`<span class="nk" style="flex-basis:100%;font-size:12px;opacity:.8">No stake · could have won ${gbp(p.hyp||0)} if staked</span>`:''}</div>`}).join('')||'No results yet.'}</div>`;
+  const r=leaderList(order,info),HR=hypRanks(order,info);
+  return `<div class="mcard">${r.map((p,i)=>{const net=round2(p.won-p.st);return `<div class="mrow"><span class="rk">${i+1}</span><span class="nm">${esc(p.n)}${nickH(p.n,'nk')}</span><span class="nt ${net>0?'pos':net<0?'neg':''}">${gbp(net)}<small>${gbp(p.won)} won · ${gbp(p.st)} in</small></span>${p.hypSt?`<span class="nk" style="flex-basis:100%;font-size:12px;opacity:.8">No stake · could have won ${gbp(p.hyp||0)} · ${HR[p.n]?hypTxt(HR[p.n]):''} if staked</span>`:''}</div>`}).join('')||'No results yet.'}</div>`;
 }
 function mobResults(order,info){
   const r=[...order].reverse().slice(0,40);
