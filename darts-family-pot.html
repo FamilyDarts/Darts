@@ -194,7 +194,7 @@
   .wall .fm{display:flex;gap:.2em}.wall .fm i{width:.7em;height:.7em;border-radius:50%;background:var(--bad);display:block}.wall .fm i.w{background:var(--good)}.wall .fm i.e{background:var(--line)}
   .wall .net{font-weight:800;font-variant-numeric:tabular-nums;min-width:4.2em;text-align:right}
   .wall .fam-t{font-size:.55em;border:1px solid var(--accent);color:var(--accent);border-radius:99px;padding:.05em .5em;margin-left:.4em;vertical-align:.15em}
-  .wall .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em}.wall .kp div{background:var(--p1);border:1px solid var(--line);border-radius:.7em;padding:.3em .6em;text-align:center}.wall .kp b{display:block;font-size:1.3em;color:var(--accent)}.wall .kp span{font-size:.65em;color:var(--muted)}
+  .wall .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:.5em}.wall .kp div{background:var(--p1);border:1px solid var(--line);border-radius:.7em;padding:.3em .6em;text-align:center}.wall .kp b{display:block;font-size:1.3em;color:var(--accent)}.wall .kp span{font-size:.65em;color:var(--muted)}
   .wall .ticker{overflow:hidden;white-space:nowrap;border:1px solid var(--line);border-radius:99px;background:var(--card);padding:.45em 0;font-size:.9em}
   .wall .ticker div{display:inline-block;padding-left:100%;animation:tick 70s linear infinite}
   .wall .ticker span{margin-right:2.5em}.wall .ticker em{font-style:normal;color:var(--accent);font-weight:800;margin-right:.5em}
@@ -2387,6 +2387,32 @@ function addOtherFromBox(){
   if(addToAllOpen(v)){const nm=S.names.find(x=>x.toLowerCase()===v.toLowerCase());if(fr&&fr.checked&&nm)setFree(nm,true);el.value='';if(fr)fr.checked=false}
 }
 
+
+/* Wallboard auto-fit: find the largest font size at which nothing is clipped */
+let _fitBusy=false;
+function fitWall(){
+  if(_fitBusy)return;const w=document.querySelector('.wall');if(!w||innerWidth<=1000)return;
+  _fitBusy=true;
+  try{
+    const parts=()=>[...w.querySelectorAll('.hero,.side,.wmain>*')];
+    const over=()=>{if(w.scrollHeight>w.clientHeight+1||w.scrollWidth>w.clientWidth+1)return true;
+      if(parts().some(e=>e.scrollHeight>e.clientHeight+2||e.scrollWidth>e.clientWidth+2))return true;
+      const ch=w.querySelector('.hero .chart');
+      if(ch){const cb=ch.getBoundingClientRect().bottom+1,hb=w.querySelector('.hero').getBoundingClientRect().bottom;
+        if([...ch.querySelectorAll('.col>*')].some(e=>e.getBoundingClientRect().bottom>Math.min(cb,hb)+1))return true;
+        if(ch.scrollHeight>ch.clientHeight+2)return true}
+      return false};
+    let lo=9,hi=Math.max(14,Math.min(innerWidth/38,innerHeight/22));
+    w.style.fontSize=hi+'px';
+    if(over()){for(let i=0;i<9;i++){const mid=(lo+hi)/2;w.style.fontSize=mid+'px';if(over())hi=mid;else lo=mid}w.style.fontSize=lo+'px'}
+  }catch(e){}
+  _fitBusy=false;
+}
+let _fitT=null;const fitSoon=()=>{clearTimeout(_fitT);_fitT=setTimeout(fitWall,120)};
+addEventListener('resize',fitSoon);
+if(typeof renderWall==='function'){const _rw=renderWall;renderWall=function(){const r=_rw.apply(this,arguments);fitWall();return r}}
+if(typeof setPanel==='function'){const _sp=setPanel;setPanel=function(){const r=_sp.apply(this,arguments);fitSoon();return r}}
+setInterval(()=>{try{if(S.ui.view==='wall'&&!document.hidden)fitWall()}catch(e){}},5000);
 try{if(location.hash==='#wall')S.ui.view='wall'}catch(e){}
 setInterval(()=>{try{if(S.ui.view==='wall'&&!document.hidden)render()}catch(e){}},30000);
 function tickCd(){try{document.querySelectorAll('.cd[data-cd]').forEach(e=>{
