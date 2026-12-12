@@ -2290,8 +2290,11 @@ function mobPicks(info,who,carry){
   const list=nextMatches().filter(({m})=>m.pa!=='TBC'&&m.pb!=='TBC');
   if(!list.length)return h+'<div class="mcard">No open matches right now. Check back soon.</div>';
   const sess={};let last='',first=true;
+  const cnt={};list.forEach(({x})=>cnt[x.id]=(cnt[x.id]||0)+1);
+  const allIds=Object.keys(cnt),closedN=allIds.filter(i=>mobDayShut(i)).length;
+  h+=`<div class="mcard" style="display:flex;gap:8px;justify-content:space-between;align-items:center;padding:8px 12px"><small>${allIds.length} session${allIds.length===1?'':'s'} · ${closedN} minimised</small><button class="ghost small" onclick="mobDaysAll(${closedN<allIds.length?'true':'false'})">${closedN<allIds.length?'▸ Minimise all days':'▾ Expand all days'}</button></div>`;
   list.forEach(({m,x})=>{
-    if(x.id!==last){last=x.id;h+=`<div class="mday">${esc(dayName(x.date))} · ${esc(x.label)} ${esc(x.time)} (${esc(x.round)})</div>`}
+    if(x.id!==last){if(last)h+='</div>';last=x.id;const sh=mobDayShut(x.id);h+=`<div class="mday" style="cursor:pointer" onclick="mobDayTog('${x.id}')">${sh?'▸':'▾'} ${esc(dayName(x.date))} · ${esc(x.label)} ${esc(x.time)} (${esc(x.round)})${sh?` <small>· ${cnt[x.id]} match${cnt[x.id]===1?'':'es'}</small>`:''}</div><div${sh?' style="display:none"':''}>`}
     const o=info[m.id]||{},inn=fam?!!m.entrants[who]:namedIn(m).includes(who);
     const rl=fam&&(o.lockedNow||[]).includes(who),lk=lockedPicks(m);
     const cur=mobCur(m,who),es=estStart(m,x);
@@ -2310,8 +2313,14 @@ function mobPicks(info,who,carry){
     h+=`<div class="mcard"><h3>${esc(m.pa)} v ${esc(m.pb)}</h3><div class="sub2">${esc(m.round)} · first to ${m.ft} · stake ${(S.free||{})[who]?'£0.00 (takes part, not paid out)':gbp(stakeOf(m))}${first&&carry>0?' · 🔥 rollover '+gbp(carry):''}${es?' · est '+esc(ukTime(es.t)):''} ${got?'· <span class="pos">✅ picked'+(m.pt&&m.pt[who]?' '+ptShort(m.pt[who]):'')+'</span>':(inn&&!dis?'· <span class="neg">⚠ no pick yet</span>':'')}</div>${state}${sel}${chips}${admbtn}</div>`;
     first=false;
   });
+  if(last)h+='</div>';
   return h;
 }
+function mobDayShut(id){try{return (JSON.parse(localStorage.getItem('darts-mobdays')||'[]')).includes(id)}catch(e){return false}}
+function mobDaySave(a){try{localStorage.setItem('darts-mobdays',JSON.stringify(a))}catch(e){}}
+function mobDayTog(id){let a=[];try{a=JSON.parse(localStorage.getItem('darts-mobdays')||'[]')}catch(e){}a=a.includes(id)?a.filter(x=>x!==id):[...a,id];mobDaySave(a);render()}
+function mobDaysAll(shut){if(!shut){mobDaySave([]);render();return}
+  mobDaySave([...new Set(nextMatches().filter(({m})=>m.pa!=='TBC'&&m.pb!=='TBC').map(({x})=>x.id))]);render()}
 function mobBoard(order,info){
   const r=leaderList(order,info);
   return `<div class="mcard">${r.map((p,i)=>{const net=round2(p.won-p.st);return `<div class="mrow"><span class="rk">${i+1}</span><span class="nm">${esc(p.n)}${nickH(p.n,'nk')}</span><span class="nt ${net>0?'pos':net<0?'neg':''}">${gbp(net)}<small>${gbp(p.won)} won · ${gbp(p.st)} in</small></span>${p.hypSt?`<span class="nk" style="flex-basis:100%;font-size:12px;opacity:.8">No stake · could have won ${gbp(p.hyp||0)} if staked</span>`:''}</div>`}).join('')||'No results yet.'}</div>`;
