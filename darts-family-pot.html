@@ -1096,8 +1096,9 @@ function renderWall(order,info,tot,carry,locked){
     namedIn(m).forEach(n=>{const p=ppl['o:'+n]=ppl['o:'+n]||{n,fam:false,g:0,w:0,st:0,won:0,seq:[]},hit=(o.otherWinners||[]).includes(n);p.g++;p.seq.push(hit);p.st=round2(p.st+stakeOf(m));if(hit){p.w++;p.won=round2(p.won+o.share)}});
   });
   const bdW=badgeMap(order,info);
-  const list=Object.values(ppl).sort((a,b)=>round2(b.won-b.st)-round2(a.won-a.st)||b.won-a.won||b.w-a.w||a.g-b.g||a.n.localeCompare(b.n));
   const HR=hypRanks(order,info);
+  const KN=x=>HR[x.n]?HR[x.n].net:round2(x.won-x.st);
+  const list=Object.values(ppl).sort((a,b)=>KN(b)-KN(a)||b.won-a.won||b.w-a.w||a.g-b.g||a.n.localeCompare(b.n));
   const prow=list.map((p,i)=>{const net=round2(p.won-p.st),last=p.seq.slice(-5);
     const dots=Array.from({length:5},(_,k)=>{const v=k<5-last.length?null:last[k-(5-last.length)];return `<i class="${v===null?'e':v?'w':''}"></i>`}).join('');
     return `<div class="prow${order.length&&i<3?` pod t${i+1}`:''}"><span class="rk">${i+1}</span><span class="pnm"><b>${esc(p.n)}${p.fam?'<span class="fam-t">FAMILY</span>':''}${badgeHtml(bdW,(p.fam?'f:':'o:')+p.n)}</b><small>${p.g?Math.round(p.w/p.g*100)+'% · '+p.w+'/'+p.g+' right':'no games yet'} · won ${gbp(p.won)}${p.free?(HR[p.n]?' · no stake: '+hypTxt(HR[p.n])+' if staked':' · no stake'):''}</small></span><span class="fm">${dots}</span><span class="net ${net>=0?'pos':'neg'}">${gbp(net)}</span></div>`}).join('');
@@ -1194,7 +1195,8 @@ function leaderList(order,info){
     namedIn(m).forEach(n=>{const p=q['o:'+n]=q['o:'+n]||{n,fam:false,st:0,won:0};p.st=round2(p.st+stakeOf(m));if((o.otherWinners||[]).includes(n))p.won=round2(p.won+o.share)});
   });
   S.names.forEach(n=>{if(!q['f:'+n])q['f:'+n]={n,fam:true,st:0,won:0}});
-  return Object.values(q).sort((a,b)=>round2(b.won-b.st)-round2(a.won-a.st)||b.won-a.won||a.n.localeCompare(b.n));
+  const K=x=>x.hypSt?round2((x.hyp||0)-x.hypSt):round2(x.won-x.st);
+  return Object.values(q).sort((a,b)=>K(b)-K(a)||b.won-a.won||a.n.localeCompare(b.n));
 }
 function daySummary(){
   const {info,carry,order}=compute();
@@ -1655,7 +1657,8 @@ function render(){
   document.getElementById('matches').innerHTML=html;
 
   const HR=hypRanks(order,info);
-  const rows=[...S.names].sort((x,y)=>round2(tot[y].won-tot[y].staked)-round2(tot[x].won-tot[x].staked)||tot[y].won-tot[x].won||x.localeCompare(y)).map(n=>{const t=tot[n],net=round2(t.won-t.staked);
+  const KD=n=>HR[n]?HR[n].net:round2(tot[n].won-tot[n].staked);
+  const rows=[...S.names].sort((x,y)=>KD(y)-KD(x)||tot[y].won-tot[x].won||x.localeCompare(y)).map(n=>{const t=tot[n],net=round2(t.won-t.staked);
     return `<tr><td>${esc(n)}${locked.includes(n)?' <span class="tag lock">🔒</span>':''}${t.hypSt?` <span class="tag" title="Takes part without staking. If they had staked, they would have put in ${gbp(t.hypSt)} and won about ${gbp(t.hyp||0)} (estimate, ignores rollover knock-ons).">no stake · ${HR[n]?hypTxt(HR[n])+' if staked':'could have won '+gbp(t.hyp||0)}</span>`:''}</td><td class="num">${gbp(t.staked)}</td><td class="num">${gbp(t.won)}</td><td class="num ${net>=0?'pos':'neg'}">${gbp(net)}</td><td class="num" style="color:var(--muted)">${t.hypSt?`<span title="If they had staked ${gbp(t.hypSt)}">${gbp(t.hyp||0)}</span>`:'–'}</td></tr>`}).join('');
   document.getElementById('board').innerHTML=`<tr><th>Player</th><th style="text-align:right">Staked</th><th style="text-align:right">Won</th><th style="text-align:right">Net</th><th style="text-align:right" title="What non-staking players would have won if they had staked">Could have won</th></tr>${rows}`;
   {const tp=Object.values(tot).reduce((a,t)=>a+t.staked,0),tw=Object.values(tot).reduce((a,t)=>a+t.won,0);
