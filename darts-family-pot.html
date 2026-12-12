@@ -705,8 +705,8 @@ const gbp=n=>(n<0?'-':'')+'£'+Math.abs(n).toFixed(2);
 const round2=n=>Math.round(n*100)/100;
 const stakeOf=m=>m.stake!=null?m.stake:(S.roundStakes[m.round]==null?0:S.roundStakes[m.round]);
 const isFreeFor=(m,n)=>!!((m.fz||S.free||{})[n]);
-const stakeN=(m,n)=>isFreeFor(m,n)?0:stakeOf(m);
-const payCount=(m,list)=>list.filter(n=>!isFreeFor(m,n)).length+othersOf(m);
+const stakeN=(m,n)=>(isFreeFor(m,n)||!picksOf(m,n).length)?0:stakeOf(m);
+const payCount=(m,list)=>list.filter(n=>!isFreeFor(m,n)&&picksOf(m,n).length).length+namedIn(m).filter(n=>picksOfO(m,n).length||(m.otherWinners||[]).includes(n)).length;
 const stakeTbd=m=>m.stake==null&&S.roundStakes[m.round]==null;
 const picksOfO=(m,n)=>((m.opicks&&m.opicks[n])||[]).slice(0,Math.max(1,Math.min(3,m.goes||1))).filter(Boolean);
 const namedIn=m=>[...new Set([...(m.othersIn||[]),...(m.otherWinners||[])])];
@@ -1084,7 +1084,7 @@ function renderWall(order,info,tot,carry,locked){
   const ppl={};
   S.names.forEach(n=>ppl['f:'+n]={n,fam:true,g:0,w:0,st:0,won:0,seq:[],free:!!S.free[n]});
   order.forEach(m=>{const o=info[m.id];
-    S.names.forEach(n=>{if(o.ents.includes(n)){const p=ppl['f:'+n],hit=o.winners.includes(n);p.g++;p.seq.push(hit);p.st=round2(p.st+stakeN(m,n));if(hit){p.w++;p.won=round2(p.won+o.share)}}});
+    S.names.forEach(n=>{if(o.ents.includes(n)&&picksOf(m,n).length){const p=ppl['f:'+n],hit=o.winners.includes(n);p.g++;p.seq.push(hit);p.st=round2(p.st+stakeN(m,n));if(hit){p.w++;p.won=round2(p.won+o.share)}}});
     namedIn(m).forEach(n=>{const p=ppl['o:'+n]=ppl['o:'+n]||{n,fam:false,g:0,w:0,st:0,won:0,seq:[]},hit=(o.otherWinners||[]).includes(n);p.g++;p.seq.push(hit);p.st=round2(p.st+stakeOf(m));if(hit){p.w++;p.won=round2(p.won+o.share)}});
   });
   const bdW=badgeMap(order,info);
@@ -1480,7 +1480,7 @@ function compute(){
     const ow=[...new Set([...namedIn(m).filter(n=>picksOfO(m,n).includes(m.result)),...(m.otherWinners||[])])];
     if(w.length+ow.length){o.winners=w;o.otherWinners=ow;o.share=round2(pot/(w.length+ow.length));w.forEach(n=>tot[n].won+=o.share);ow.forEach(n=>{const x=otherTot[n]=otherTot[n]||{wins:0,won:0};x.wins++;x.won=round2(x.won+o.share)});carry=0;locked.clear()}
     else{o.rolled=true;carry=pot}
-    {const fe=ents.filter(n=>isFreeFor(m,n)),fh=fe.filter(n=>picksOf(m,n).includes(m.result)),dn=w.length+ow.length+fh.length;
+    {const fe=ents.filter(n=>isFreeFor(m,n)&&picksOf(m,n).length),fh=fe.filter(n=>picksOf(m,n).includes(m.result)),dn=w.length+ow.length+fh.length;
      o.hyp={};o.fe=fe;
      if(fe.length&&!m.void){const hs=dn?round2((pot+stakeOf(m)*fe.length)/dn):0;fe.forEach(n=>{tot[n].hypSt=round2((tot[n].hypSt||0)+stakeOf(m));if(fh.includes(n)){o.hyp[n]=hs;tot[n].hyp=round2((tot[n].hyp||0)+hs)}})}}
     info[m.id]=o;
