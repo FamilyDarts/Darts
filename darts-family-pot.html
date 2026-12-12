@@ -292,6 +292,57 @@
   .nk{display:block;font-style:italic;font-weight:500;font-size:.78rem;color:var(--accent);margin-top:1px}
   .mc .mp.b .nk{text-align:right}
   .wall .pn .nk{font-size:1em;margin-top:.1em;font-weight:600}
+
+  /* ===== WALLBOARD REVAMP (broadcast look) ===== */
+  body.wallmode{--bg:#05070f;--card:#0f1530;--line:#26305a;--text:#f4f6fc;--muted:#9fabd0;--accent:#ffcf3a;--good:#3ddc84;--bad:#ff5d55;--p1:#0a0f24;--p2:#0d1330;--shadow:#000a;padding:14px 18px;
+    background:radial-gradient(1200px 700px at 12% -10%,#1c2a5c55,transparent 60%),radial-gradient(900px 600px at 100% 110%,#d6322c33,transparent 60%),#05070f}
+  body.wallmode .wall{height:calc(100vh - 28px);grid-template-rows:auto auto minmax(0,1fr) auto;gap:.7em}
+  .wall .wbar{position:relative;padding-bottom:.5em}
+  .wall .wbar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:.28em;border-radius:3px;background:repeating-linear-gradient(90deg,#d6322c 0 2.2em,#f1e4c3 2.2em 4.4em,#1f9d5a 4.4em 6.6em,#111 6.6em 8.8em);opacity:.9}
+  .wall .wtitle{font-size:1.9em;font-weight:900;letter-spacing:.08em;text-shadow:0 0 .6em #ffcf3a44}
+  .wall .wclock b{font-size:2.3em;letter-spacing:.02em}
+  .wall .stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.6em}
+  .wall .stats div{background:linear-gradient(180deg,#131b3d,#0c1230);border:1px solid var(--line);border-radius:.8em;padding:.35em .7em;text-align:center;position:relative;overflow:hidden}
+  .wall .stats div::before{content:"";position:absolute;left:0;right:0;top:0;height:.18em;background:var(--accent);opacity:.85}
+  .wall .stats div:nth-child(2)::before{background:var(--good)}.wall .stats div:nth-child(3)::before{background:#ff7d76}.wall .stats div:nth-child(4)::before{background:#5aa9ff}
+  .wall .stats b{display:block;font-size:1.9em;font-weight:900;line-height:1.1;color:var(--text);font-variant-numeric:tabular-nums}
+  .wall .stats b.gold{color:var(--accent)}
+  .wall .stats span{font-size:.62em;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .wall .hero,.wall .side{background:linear-gradient(180deg,#111838,#0b1029);border:1px solid #2a3668;border-radius:1.1em;box-shadow:0 10px 40px #0009,inset 0 1px 0 #ffffff12}
+  .wall .hero{position:relative}
+  .wall .c2.hot{background:var(--accent);color:#111;box-shadow:0 0 1em #ffcf3a66}
+  .wall .cd b{font-size:3.6em;text-shadow:0 0 .5em #ffcf3a55}
+  .wall .cd.live b{text-shadow:0 0 .6em #d6322caa;animation:blink 1.4s ease-in-out infinite}
+  @keyframes blink{50%{opacity:.55}}
+  .wall .banner{border:1px solid #34427a;box-shadow:0 0 2em #0008}
+  .wall .pn b{font-size:2.7em;letter-spacing:-.01em}
+  .wall .pn.a{background:linear-gradient(90deg,#d6322c88,#d6322c11 80%,transparent)}
+  .wall .pn.b{background:linear-gradient(270deg,#1f9d5a88,#1f9d5a11 80%,transparent)}
+  .wall .mid{background:radial-gradient(circle at 50% 40%,#2a2410,#0a0f24 75%)}
+  .wall .mid b{font-size:2.6em;color:var(--accent);text-shadow:0 0 .7em #ffcf3a88}
+  .wall .ft{background:linear-gradient(180deg,#141c42,#0b1029);border-color:#2e3a70}
+  .wall .ft .s{text-shadow:0 0 .5em #ffcf3a44}
+  .wall .back{height:1.7em;box-shadow:inset 0 0 0 1px #ffffff18}
+  .wall .col .bar{background:linear-gradient(180deg,#ffe27a,#e0a800)!important;box-shadow:0 0 1em #ffcf3a33}
+  .wall .col .bar .f{background:transparent}
+  .wall .col .sc{font-size:1.25em}
+  .wall .side h3{font-size:.9em;letter-spacing:.16em}
+  .wall .prow{padding:.35em .2em}
+  .wall .prow.pod{border:1px solid #3a4a8a;border-left-width:.3em;border-radius:.7em;padding:.5em .6em;background:linear-gradient(90deg,#ffffff0d,transparent);margin-bottom:.1em}
+  .wall .prow.t1{border-left-color:#ffcf3a;background:linear-gradient(90deg,#ffcf3a26,transparent)}
+  .wall .prow.t2{border-left-color:#d5dcf0}.wall .prow.t3{border-left-color:#d08a4a}
+  .wall .prow.t1 .pnm b{font-size:1.25em}.wall .prow.pod .net{font-size:1.2em}
+  .wall .net.pos{color:var(--good)}.wall .net.neg{color:var(--bad)}
+  .wall .ticker{background:#0a0f24;border-color:#2a3668;font-size:1em;padding:.55em 0}
+  /* animations: only replayed when something changed (class .anim set by script) */
+  .wall.anim .stats div{animation:fadeUp .6s both}.wall.anim .stats div:nth-child(2){animation-delay:.05s}.wall.anim .stats div:nth-child(3){animation-delay:.1s}.wall.anim .stats div:nth-child(4){animation-delay:.15s}.wall.anim .stats div:nth-child(5){animation-delay:.2s}.wall.anim .stats div:nth-child(6){animation-delay:.25s}
+  .wall.anim .ft{animation:fadeUp .5s both}.wall.anim .col .bar{transform-origin:bottom;animation:grow .9s cubic-bezier(.2,.8,.2,1) both}
+  .wall.anim .prow{animation:slideIn .5s both}.wall.anim .banner{animation:fadeUp .6s both}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(.8em)}to{opacity:1;transform:none}}
+  @keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+  @keyframes slideIn{from{opacity:0;transform:translateX(1.2em)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.wall *{animation:none!important}}
+  @media (max-width:1000px){body.wallmode .wall{height:auto}.wall .stats{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -1040,10 +1091,10 @@ function renderWall(order,info,tot,carry,locked){
   const list=Object.values(ppl).sort((a,b)=>round2(b.won-b.st)-round2(a.won-a.st)||b.won-a.won||b.w-a.w||a.g-b.g||a.n.localeCompare(b.n));
   const prow=list.map((p,i)=>{const net=round2(p.won-p.st),last=p.seq.slice(-5);
     const dots=Array.from({length:5},(_,k)=>{const v=k<5-last.length?null:last[k-(5-last.length)];return `<i class="${v===null?'e':v?'w':''}"></i>`}).join('');
-    return `<div class="prow"><span class="rk">${i+1}</span><span class="pnm"><b>${esc(p.n)}${p.fam?'<span class="fam-t">FAMILY</span>':''}${badgeHtml(bdW,(p.fam?'f:':'o:')+p.n)}</b><small>${p.g?Math.round(p.w/p.g*100)+'% · '+p.w+'/'+p.g+' right':'no games yet'} · won ${gbp(p.won)}${p.free?' · no stake':''}</small></span><span class="fm">${dots}</span><span class="net ${net>=0?'pos':'neg'}">${gbp(net)}</span></div>`}).join('');
+    return `<div class="prow${order.length&&i<3?` pod t${i+1}`:''}"><span class="rk">${i+1}</span><span class="pnm"><b>${esc(p.n)}${p.fam?'<span class="fam-t">FAMILY</span>':''}${badgeHtml(bdW,(p.fam?'f:':'o:')+p.n)}</b><small>${p.g?Math.round(p.w/p.g*100)+'% · '+p.w+'/'+p.g+' right':'no games yet'} · won ${gbp(p.won)}${p.free?' · no stake':''}</small></span><span class="fm">${dots}</span><span class="net ${net>=0?'pos':'neg'}">${gbp(net)}</span></div>`}).join('');
   const nine=nineList().reduce((a,m)=>a+m.nine.length,0);
   const sched=S.matches.filter(m=>m.sessionId&&S.sessions.some(x=>x.id===m.sessionId)).length;
-  const side=`<div class="side"><div class="sp on" data-p="0"><h3>Leaderboard · ${list.length} player${list.length===1?'':'s'}</h3><div class="plist">${prow||'<div class="msg">No results yet</div>'}</div>${wallSpark(order,info)}<div class="kp"><div><b>${order.length}/${sched}</b><span>games played</span></div><div><b>${gbp(carry)}</b><span>rolling over</span></div><div><b>🎯 ${nine}</b><span>nine-darters</span></div><div><b>🎯 ${t170N()}</b><span>170 checkouts</span></div></div></div>${wallPanels(order,info,carry,up,ppl,bdW)}<div class="dots"><i class="on"></i><i></i><i></i><i></i></div></div>`;
+  const side=`<div class="side"><div class="sp on" data-p="0"><h3>Leaderboard · ${list.length} player${list.length===1?'':'s'}</h3><div class="plist">${prow||'<div class="msg">No results yet</div>'}</div>${wallSpark(order,info)}</div>${wallPanels(order,info,carry,up,ppl,bdW)}<div class="dots"><i class="on"></i><i></i><i></i><i></i></div></div>`;
   // ticker
   const rec=[...order].reverse().slice(0,6).map(m=>{const o=info[m.id];return `<span><em>RESULT</em>${esc(m.pa)} ${esc(m.result)} ${esc(m.pb)} · ${o.rolled?'rolled over '+gbp(o.pot):'won by '+o.winners.concat(o.otherWinners||[]).map(esc).join(', ')+' ('+gbp(o.share)+' each)'}${(m.nine&&m.nine.length)?' · 🎯 NINE-DARTER':''}</span>`});
   const nxt=up.map(({m,x})=>`<span><em>NEXT</em>${ukTime(estStart(m,x).t)} ${esc(m.pa)} v ${esc(m.pb)} · pot ${gbp(info[m.id].pot)}</span>`);
@@ -1068,7 +1119,13 @@ function renderWall(order,info,tot,carry,locked){
       ov=`<div class="ov" onclick="dismissOv('champ')"><div class="cf">${cf2}</div><div class="box"><h1>🏆 CHAMPION</h1><div class="vs">${esc(S.season.label)}</div><div class="sc" style="font-size:3.4em">${esc(ch.winner)}</div><div class="who">Pot champion: ${esc(ch.top[0].n)} ${gbp(round2(ch.top[0].won-ch.top[0].st))}</div><div class="pay">${ch.top.slice(1).map((p,i)=>(i+2)+'. '+esc(p.n)+' '+gbp(round2(p.won-p.st))).join(' · ')}</div></div></div>`;
     }
   }
-  el.innerHTML=`<div class="wall">${bar}<div class="wmain">${hero}${side}</div>${tick}</div>${ov}`;
+  const _st=Object.values(tot).reduce((a,t)=>a+t.staked,0),_wn=Object.values(tot).reduce((a,t)=>a+t.won,0);
+  const _pn=cur?info[cur.m.id].pot:0;
+  const stats=`<div class="stats"><div><b class="gold">${gbp(_pn)}</b><span>pot this match</span></div><div><b>${gbp(round2(_st))}</b><span>staked so far</span></div><div><b>${gbp(round2(_wn))}</b><span>paid out</span></div><div><b>${gbp(carry)}</b><span>rolling over</span></div><div><b>${order.length}<small style="font-size:.5em;opacity:.7">/${sched}</small></b><span>games played</span></div><div><b>🎯 ${nine} · ${t170N()}</b><span>9-darters · 170s</span></div></div>`;
+  const _key=order.length+'|'+(cur?cur.m.id:'')+'|'+(cur?S.names.filter(n=>picksOf(cur.m,n).length).length:0)+'|'+t170N()+'|'+nine;
+  const _anim=_key!==window._wallKey;window._wallKey=_key;
+  document.body.classList.add('wallmode');
+  el.innerHTML=`<div class="wall${_anim?' anim':''}">${bar}${stats}<div class="wmain">${hero}${side}</div>${tick}</div>${ov}`;
   tickCd();
   setPanel(wallPanel);
 }
@@ -1604,6 +1661,7 @@ function render(){
    document.getElementById('topBar').style.display=v==='wall'&&!nsOpen?'none':'';
    document.getElementById('tabsBar').style.display=(nsOpen||v==='wall')?'none':'';
    document.getElementById('wallPage').style.display=(!nsOpen&&v==='wall')?'':'none';
+   document.body.classList.toggle('wallmode',v==='wall'&&!nsOpen);
    if(v==='wall'&&!nsOpen)renderWall(order,info,tot,carry,locked);
    document.getElementById('tabW').className='tab'+(v==='wall'?' on':'');
    document.getElementById('layout').style.display=(!nsOpen&&v==='matches')?'':'none';
