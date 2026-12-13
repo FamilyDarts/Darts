@@ -2336,7 +2336,8 @@ function mobPicks(info,who,carry){
     const chips=show?`<div class="mchips">${ents.map(n=>`<span class="mchip">${esc(n)}: <b>${esc(picksOf(m,n).join(' & ')||'—')}</b>${m.pt&&m.pt[n]&&picksOf(m,n).length?`<small>${ptShort(m.pt[n])}</small>`:''}</span>`).join('')}${namedIn(m).map(n=>`<span class="mchip">${esc(n)}: <b>${esc(picksOfO(m,n).join(' & ')||'—')}</b></span>`).join('')}</div>`:`<div class="mnote" style="margin:8px 0 0">Others' picks show once the session starts.</div>`;
     const got=inn&&!rl&&cur.some(Boolean);
     const admbtn=me.admin?(m.closed?`<button class="ghost small" style="margin-top:8px" onclick="closeBetting('${m.id}',false)">Reopen betting</button>`:(!lk?`<button class="ghost small" style="margin-top:8px" onclick="closeBetting('${m.id}',true)">🔒 Close betting</button>`:'')):'';
-    h+=`<div class="mcard"><h3>${esc(m.pa)} v ${esc(m.pb)}</h3><div class="sub2">${esc(m.round)} · first to ${m.ft} · stake ${(S.free||{})[who]?'£0.00 (takes part, not paid out)':gbp(stakeOf(m))}${first&&carry>0?' · 🔥 rollover '+gbp(carry):''}${es?' · est '+esc(ukTime(es.t)):''} ${got?'· <span class="pos">✅ picked'+(m.pt&&m.pt[who]?' '+ptShort(m.pt[who]):'')+'</span>':(inn&&!dis?'· <span class="neg">⚠ no pick yet</span>':'')}</div>${state}${sel}${chips}${admbtn}</div>`;
+    const admSet=me.admin?`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><label style="font-size:.8rem;color:var(--muted)">Final score (${esc(short(m.pa))}-${esc(short(m.pb))}) · admin</label><div style="display:flex;gap:8px;align-items:center;margin-top:4px"><select style="flex:1" onchange="upd('${m.id}',x=>x.result=this.value)">${scoreOpts(m,m.result)}</select><button class="small" onclick="settle('${m.id}')">Settle match</button></div><div style="display:flex;gap:8px;margin-top:6px"><button class="ghost small" onclick="voidMatch('${m.id}')">Void match</button></div></div>`:'';
+    h+=`<div class="mcard"><h3>${esc(m.pa)} v ${esc(m.pb)}</h3><div class="sub2">${esc(m.round)} · first to ${m.ft} · stake ${(S.free||{})[who]?'£0.00 (takes part, not paid out)':gbp(stakeOf(m))}${first&&carry>0?' · 🔥 rollover '+gbp(carry):''}${es?' · est '+esc(ukTime(es.t)):''} ${got?'· <span class="pos">✅ picked'+(m.pt&&m.pt[who]?' '+ptShort(m.pt[who]):'')+'</span>':(inn&&!dis?'· <span class="neg">⚠ no pick yet</span>':'')}</div>${state}${sel}${chips}${admbtn}${admSet}</div>`;
     first=false;
   });
   if(last)h+='</div>';
@@ -2355,7 +2356,7 @@ function mobResults(order,info){
   const r=[...order].reverse().slice(0,40);
   if(!r.length)return '<div class="mcard">No results yet.</div>';
   return r.map(m=>{const o=info[m.id];const w=[...o.winners,...(o.otherWinners||[])];
-    return `<div class="mcard"><h3>${esc(m.pa)} v ${esc(m.pb)}</h3><div class="sub2">${esc(m.round)} · result <b>${esc(m.result)}</b></div>${w.length?`<span class="pos">🏆 ${w.map(esc).join(', ')} · ${gbp(o.share)} each</span>`:`<span class="neg">No winner – ${gbp(o.pot)} rolled over</span>`}</div>`}).join('');
+    return `<div class="mcard"><h3>${esc(m.pa)} v ${esc(m.pb)}</h3><div class="sub2">${esc(m.round)} · result <b>${esc(m.result)}</b></div>${w.length?`<span class="pos">🏆 ${w.map(esc).join(', ')} · ${gbp(o.share)} each</span>`:`<span class="neg">No winner – ${gbp(o.pot)} rolled over</span>`}${me.admin?`<div style="margin-top:8px"><button class="ghost small" onclick="if(confirm('Reopen this match? Its result and payouts are removed until you settle it again.'))upd('${m.id}',x=>{x.done=false;x.void=false;x.advance='';x.wd='';x.settledAt=0})">Reopen match</button></div>`:''}</div>`}).join('');
 }
 function mobPlayers(){
   const off=S.inactive||[];
