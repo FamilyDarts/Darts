@@ -679,6 +679,21 @@ function ensure(d){
     if(!d.bracket)Object.keys(R1_LINEUP).forEach(sid=>R1_LINEUP[sid].forEach((k,i)=>{const [a,b]=k.split('|');const m=d.matches.find(x=>x.round===ROUNDS[0]&&x.pa===a&&x.pb===b&&x.sessionId===sid);if(m&&m.ord==null)m.ord=i}));
     d.ordV=1;
   }
+  // One-time schedule correction (official PDC order: Mon 14 Dec is an evening session only; Thu 17 Dec has both sessions)
+  try{
+    if(!d.fixSched1&&d.season&&d.season.id==='2026-27'&&Array.isArray(d.sessions)&&Array.isArray(d.matches)){
+      const first=id=>{const a=d.matches.filter(m=>m.sessionId===id).sort((x,y)=>(x.ord==null?999:x.ord)-(y.ord==null?999:y.ord))[0];return a?a.pa:''};
+      const ok=first('s-2026-12-14-a')==='Kim Huybrechts'&&first('s-2026-12-14-e')==='Justin Hood'&&first('s-2026-12-15-a')==='Cristo Reyes'&&first('s-2026-12-15-e')==='Sebastian Bialecki'&&first('s-2026-12-16-a')==='Karel Sedlacek'&&first('s-2026-12-16-e')==='Mensur Suljovic'&&first('s-2026-12-17-e')==='Bradley Brooks'&&!d.sessions.some(x=>x.id==='s-2026-12-17-a');
+      if(ok){
+        const mv={'s-2026-12-14-a':'s-2026-12-14-e','s-2026-12-14-e':'s-2026-12-15-a','s-2026-12-15-a':'s-2026-12-15-e','s-2026-12-15-e':'s-2026-12-16-a','s-2026-12-16-a':'s-2026-12-16-e','s-2026-12-16-e':'s-2026-12-17-a'};
+        d.sessions.push({id:'s-2026-12-17-a',date:'2026-12-17',label:'Afternoon',time:'12:30',round:'Round 1',cap:4,seeded:true});
+        d.matches.forEach(m=>{if(mv[m.sessionId])m.sessionId=mv[m.sessionId]});
+        d.sessions=d.sessions.filter(x=>x.id!=='s-2026-12-14-a');
+        d.fixSched1=1;
+        setTimeout(()=>{try{save()}catch(e){}},800);
+      }
+    }
+  }catch(e){}
   return d;
 }
 let S=load();
