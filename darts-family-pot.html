@@ -1530,6 +1530,7 @@ function compute(){
 }
 
 function matchHtml(m,o,carry){
+  if(!m.done&&!m.void){const _n=nextMatches()[0];if(!_n||_n.m.id!==m.id)carry=0}   // rollover shows only on the next match in running order
   const key='m:'+m.id,min=isCol(key,false);
   const wdTag=m.wd?`<span class="tag lock">${esc(m.wd)}</span> `:'';
   const status=wdTag+(m.void?'<span class="tag lock">Void – stakes refunded</span>'+(m.advance?` <span class="tag">${esc(m.advance)} through</span>`:''):m.done?(o.rolled?'<span class="tag roll">No winner – rolled over</span>':`<span class="tag won">Won: ${o.winners.map(esc).concat((o.otherWinners||[]).map(n=>esc(n)+' (other)')).join(', ')} (${gbp(o.share)} each)</span>`):'<span class="tag">Open</span>');
