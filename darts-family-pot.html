@@ -1500,7 +1500,9 @@ const picksOf=(m,n)=>{const e=(m.extra&&m.extra[n])||[];const a=[m.picks[n]];for
 function compute(){
   const tot={};S.names.forEach(n=>tot[n]={staked:0,won:0});
   const info={};let carry=0;const locked=new Set();const otherTot={};
-  const order=S.matches.filter(m=>m.done&&m.result).sort((a,b)=>a.settledAt-b.settledAt);
+  const _ss={};S.sessions.forEach(x=>_ss[x.id]=x);
+  const _rk=m=>{const x=_ss[m.sessionId];return x?sKey(x):'~'};
+  const order=S.matches.filter(m=>m.done&&m.result).sort((a,b)=>{const A=_rk(a),B=_rk(b);if(A!==B)return A<B?-1:1;const oa=a.ord==null?999:a.ord,ob=b.ord==null?999:b.ord;return oa!==ob?oa-ob:(a.settledAt-b.settledAt)});
   order.forEach(m=>{
     const excluded=S.names.filter(n=>m.entrants[n]&&locked.has(n));
     const ents=S.names.filter(n=>m.entrants[n]&&!locked.has(n));
