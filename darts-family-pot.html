@@ -410,6 +410,7 @@
   <div id="preBox"></div>
 </div>
 
+<div class="card admin" data-card="activity" data-def="0"><h2>👥 User activity</h2><div id="activityBox" class="msg" style="margin:0">Sign in as an admin with online sync on to see activity.</div></div>
 <div class="card" data-card="nicks" data-def="1">
   <h2>Player nicknames</h2>
   <label style="margin:0 0 6px;display:block"><input type="checkbox" id="nkShow" onchange="setNickShow(this.checked)"> Show nicknames on match cards and the wallboard</label>
@@ -2043,6 +2044,7 @@ try{const v=localStorage.getItem('darts-cloud');cloud.on=(v==='1')||(v===null&&H
 function applyMob(){document.body.classList.toggle('mob',!!MOB)}
 applyMob();
 function cloudStatus(){
+  try{renderActivity()}catch(e){}
   const el=document.getElementById('cloudStatus');
   let t;
   if(!cloud.on)t='Online sync is off. <button class="small" onclick="cloudToggle(true)">Turn on</button>';
@@ -2156,7 +2158,7 @@ async function cloudStart(usr){
     else if(d.rev>cloud.rev)cloud.rev=d.rev;
   },e=>cloudFail(e)));
   cloud.state='ok';cloud.err='';cloud.last='connected '+nowT();
-  cloudStatus();render();
+  cloudStatus();render();pingSeen(true);
 }
 function cloudAdopt(d){
   let st;try{st=JSON.parse(d.json)}catch(e){return}
@@ -2581,6 +2583,52 @@ function showGuide(){
    <li>Keep the master Admin PIN private. Never post a PIN in a group chat.</li></ul>`;
   openOv2(`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">📖 Guide</h2><button class="ghost small" onclick="closeOv2()">✕ Close</button></div>${P}${adm?A:''}`);
 }
+
+/* ===== User activity (admin) ===== */
+let _seenAt=0;
+async function pingSeen(force){
+  try{
+    if(!cloud.on||cloud.state!=='ok'||!me.slug||!cloud.sdk)return;
+    const now=Date.now();if(!force&&now-_seenAt<240000)return;_seenAt=now;
+    const fs=cloud.sdk.fs;
+    const doc=cloud.picks[me.slug]=cloud.picks[me.slug]||{name:me.name,slug:me.slug,p:{}};doc.seen=now;
+    await fs.setDoc(fs.doc(cloud.db,'picks',me.slug),{name:me.name,slug:me.slug,seen:now,p:{}},{merge:true});
+  }catch(e){}
+}
+setInterval(()=>{try{if(!document.hidden)pingSeen(false)}catch(e){}},300000);
+document.addEventListener('visibilitychange',()=>{try{if(!document.hidden)pingSeen(false)}catch(e){}});
+function agoTxt(t){
+  if(!t)return '—';
+  const m=Math.round((Date.now()-t)/60000);
+  if(m<2)return 'just now';if(m<60)return m+' min ago';
+  const h=Math.round(m/60);if(h<24)return h+' h ago';
+  const d=Math.round(h/24);return d+' day'+(d===1?'':'s')+' ago';
+}
+function activityData(){
+  const open=nextMatches().filter(({m})=>m.pa!=='TBC'&&m.pb!=='TBC'&&!m.done&&!m.void).map(x=>x.m);
+  const next=open.slice(0,4);
+  return S.names.map(n=>{
+    let last=0,cnt=0;
+    S.matches.forEach(m=>{const t=m.pt&&m.pt[n];if(t&&picksOf(m,n).length){cnt++;if(t>last)last=t}});
+    const rel=next.filter(m=>m.entrants[n]);
+    const got=rel.filter(m=>picksOf(m,n).length).length;
+    const seen=(cloud.picks[slugOf(n)]||{}).seen||0;
+    const hasLogin=!!(cloud.pub&&cloud.pub.logins&&cloud.pub.logins[n]);
+    return {n,seen,last,cnt,got,need:rel.length,hasLogin,free:!!(S.free||{})[n]};
+  });
+}
+function renderActivity(){
+  const el=document.getElementById('activityBox');if(!el)return;
+  if(!me.admin||!cloud.on||cloud.state!=='ok'){el.innerHTML='Sign in as an admin with online sync on to see activity.';return}
+  const rows=activityData().sort((a,b)=>(b.seen||b.last)-(a.seen||a.last)||a.n.localeCompare(b.n));
+  const day=86400000,now=Date.now();
+  const idle=rows.filter(r=>!r.seen||now-r.seen>day).length,miss=rows.filter(r=>r.need&&r.got<r.need).length;
+  el.style.color='var(--text)';
+  el.innerHTML=`<div class="msg" style="margin:0 0 8px">Last seen is recorded each time someone opens the app online (it updates about every 5 minutes while open). Players who have not opened it since this feature went live show as "—". <b>${idle}</b> not seen in the last day · <b>${miss}</b> missing picks for the next 4 open games.</div>
+  <div class="scroll"><table><tr><th>Player</th><th>Login</th><th>Last seen</th><th>Last pick</th><th class="r">Picks made</th><th class="r">Next games picked</th></tr>${rows.map(r=>{
+    const miss=r.need&&r.got<r.need;
+    return `<tr${miss?' style="background:#ff5d5514"':''}><td>${esc(r.n)}${r.free?' <span class="tag">no stake</span>':''}</td><td>${r.hasLogin?'✅':'<span class="neg">none</span>'}</td><td>${agoTxt(r.seen)}</td><td>${agoTxt(r.last)}</td><td class="num">${r.cnt}</td><td class="num ${miss?'neg':''}">${r.need?r.got+' / '+r.need:'–'}</td></tr>`}).join('')}</table></div>`;
+}
 try{if(location.hash==='#wall')S.ui.view='wall'}catch(e){}
 setInterval(()=>{try{if(S.ui.view==='wall'&&!document.hidden)render()}catch(e){}},30000);
 function tickCd(){try{document.querySelectorAll('.cd[data-cd]').forEach(e=>{
@@ -2593,7 +2641,7 @@ function tickCd(){try{document.querySelectorAll('.cd[data-cd]').forEach(e=>{
   b.textContent=(d?d+'d ':'')+p(h)+':'+p(m)+':'+p(sec)})}catch(e){}}
 setInterval(tickCd,1000);
 document.addEventListener('click',()=>{try{if(S.ui.view==='wall'&&fileState==='needperm')reconnect()}catch(e){}});
-try{const sb=document.getElementById('settingsBody');['data','others','preflight','nicks','log'].forEach(k=>{const c=document.querySelector('.card[data-card="'+k+'"]');if(c&&sb)sb.appendChild(c)})}catch(e){}
+try{const sb=document.getElementById('settingsBody');['data','others','preflight','activity','nicks','log'].forEach(k=>{const c=document.querySelector('.card[data-card="'+k+'"]');if(c&&sb)sb.appendChild(c)})}catch(e){}
 try{lastJ=snapJ()}catch(e){}
 render();
 initLink();
