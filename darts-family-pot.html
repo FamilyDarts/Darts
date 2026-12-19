@@ -2333,6 +2333,15 @@ async function mobPick(mid,k,val){
   try{await fs.setDoc(fs.doc(cloud.db,'picks',me.slug),{name:me.name,slug:me.slug,p:{[mid]:{v:cur,t}}},{merge:true});cloud.last='pick saved '+nowT()}
   catch(e){alert('Could not save that pick – check your connection and try again.\n('+(e.code||e.message)+')')}
 }
+async function autoPickMine(){
+  const n=mobWho(),fam=S.names.includes(n),{info}=compute();
+  const need=nextMatches().map(q=>q.m).filter(m=>{if(m.pa==='TBC'||m.pb==='TBC')return false;const inn=fam?!!m.entrants[n]:namedIn(m).includes(n);const rl=fam&&((info[m.id]||{}).lockedNow||[]).includes(n);return inn&&!rl&&!lockedPicks(m)&&!m.closed&&!mobCur(m,n).some(Boolean)});
+  if(!need.length)return;
+  if(!confirm('Auto pick '+need.length+' empty game'+(need.length===1?'':'s')+' with random scores?\n\nYou can still change any of them until the session starts.'))return;
+  for(const m of need){const all=[];for(let k=0;k<m.ft;k++){all.push(m.ft+'-'+k);all.push(k+'-'+m.ft)}
+    const used=[];for(let g=0;g<goesOf(m);g++){const pool=all.filter(v=>!used.includes(v));const v=pool[Math.floor(Math.random()*pool.length)];used.push(v);await mobPick(m.id,g,v)}}
+  render();
+}
 function mobPicks(info,who,carry){
   const fam=S.names.includes(who),people=S.names;
   let h='';
@@ -2343,7 +2352,7 @@ function mobPicks(info,who,carry){
   const cnt={};list.forEach(({x})=>cnt[x.id]=(cnt[x.id]||0)+1);
   {const need=list.filter(({m})=>{const inn=fam?!!m.entrants[who]:namedIn(m).includes(who);const rl=fam&&((info[m.id]||{}).lockedNow||[]).includes(who);return inn&&!rl&&!lockedPicks(m)&&!m.closed&&!mobCur(m,who).some(Boolean)});
    if(need.length){const fs=need[0].x,tdy=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/London'})===fs.date;
-     h+=`<div class="mcard" style="border-left:4px solid #e0a100;background:#e0a10018"><b>⏰ ${need.length} game${need.length===1?'':'s'} still to pick</b><div class="sub2">Next session ${tdy?'today':esc(dayName(fs.date))} at ${esc(fs.time)}${S.lockPicks===false?'':' – picks lock when it starts'}</div></div>`}
+     h+=`<div class="mcard" style="border-left:4px solid #e0a100;background:#e0a10018"><b>⏰ ${need.length} game${need.length===1?'':'s'} still to pick</b><div class="sub2">Next session ${tdy?'today':esc(dayName(fs.date))} at ${esc(fs.time)}${S.lockPicks===false?'':' – picks lock when it starts'}</div><button class="small" style="margin-top:8px" onclick="autoPickMine()">🎲 Auto pick my empty games</button></div>`}
    else h+=`<div class="mcard" style="border-left:4px solid #2e9d5b;background:#2e9d5b18"><b>✅ All your picks are in</b><div class="sub2">for every game that is open right now</div></div>`}
   const allIds=Object.keys(cnt),closedN=allIds.filter(i=>mobDayShut(i)).length;
   h+=`<div class="mcard" style="display:flex;gap:8px;justify-content:space-between;align-items:center;padding:8px 12px"><small>${allIds.length} session${allIds.length===1?'':'s'} · ${closedN} minimised</small><button class="ghost small" onclick="mobDaysAll(${closedN<allIds.length?'true':'false'})">${closedN<allIds.length?'▸ Minimise all days':'▾ Expand all days'}</button></div>`;
