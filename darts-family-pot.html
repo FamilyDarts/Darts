@@ -1225,7 +1225,7 @@ function daySummary(){
   const {info,carry,order}=compute();
   if(!order.length)return 'Darts Pot: no results yet.';
   const ukd=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Europe/London'});
-  const last=ukd(order[order.length-1].settledAt),today=order.filter(m=>ukd(m.settledAt)===last);
+  const last=ukd(Math.max(...order.map(m=>m.settledAt||0))),today=order.filter(m=>ukd(m.settledAt)===last);
   const lines=today.map(m=>{const o=info[m.id],w=[...o.winners,...(o.otherWinners||[])];
     return '• '+m.pa+' '+m.result+' '+m.pb+' – '+(w.length?w.join(', ')+' won '+gbp(o.share)+(w.length>1?' each':''):'nobody picked it, '+gbp(o.pot)+' rolls over')});
   const lb=leaderList(order,info).slice(0,10).map((p,i)=>(i+1)+'. '+p.n+' '+(p.won-p.st>=0?'+':'')+gbp(round2(p.won-p.st))+(p.hypSt?' (no stake; could have won '+gbp(p.hyp||0)+')':''));
@@ -2341,6 +2341,10 @@ function mobPicks(info,who,carry){
   if(!list.length)return h+'<div class="mcard">No open matches right now. Check back soon.</div>';
   const sess={};let last='',first=true;
   const cnt={};list.forEach(({x})=>cnt[x.id]=(cnt[x.id]||0)+1);
+  {const need=list.filter(({m})=>{const inn=fam?!!m.entrants[who]:namedIn(m).includes(who);const rl=fam&&((info[m.id]||{}).lockedNow||[]).includes(who);return inn&&!rl&&!lockedPicks(m)&&!m.closed&&!mobCur(m,who).some(Boolean)});
+   if(need.length){const fs=need[0].x,tdy=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/London'})===fs.date;
+     h+=`<div class="mcard" style="border-left:4px solid #e0a100;background:#e0a10018"><b>⏰ ${need.length} game${need.length===1?'':'s'} still to pick</b><div class="sub2">Next session ${tdy?'today':esc(dayName(fs.date))} at ${esc(fs.time)}${S.lockPicks===false?'':' – picks lock when it starts'}</div></div>`}
+   else h+=`<div class="mcard" style="border-left:4px solid #2e9d5b;background:#2e9d5b18"><b>✅ All your picks are in</b><div class="sub2">for every game that is open right now</div></div>`}
   const allIds=Object.keys(cnt),closedN=allIds.filter(i=>mobDayShut(i)).length;
   h+=`<div class="mcard" style="display:flex;gap:8px;justify-content:space-between;align-items:center;padding:8px 12px"><small>${allIds.length} session${allIds.length===1?'':'s'} · ${closedN} minimised</small><button class="ghost small" onclick="mobDaysAll(${closedN<allIds.length?'true':'false'})">${closedN<allIds.length?'▸ Minimise all days':'▾ Expand all days'}</button></div>`;
   list.forEach(({m,x})=>{
@@ -2365,6 +2369,8 @@ function mobPicks(info,who,carry){
     first=false;
   });
   if(last)h+='</div>';
+  {const seen=new Set(),tb=[];nextMatches().forEach(({m,x})=>{if((m.pa==='TBC'||m.pb==='TBC')&&!cnt[x.id]&&!seen.has(x.id)){seen.add(x.id);tb.push(x)}});
+   if(tb.length)h+=`<div class="mday" style="opacity:.7">Coming up · players not known yet</div>`+tb.map(x=>{const n=S.matches.filter(q=>q.sessionId===x.id&&!q.done&&!q.void).length;return `<div class="mcard" style="opacity:.55"><b>${esc(dayName(x.date))} · ${esc(x.label)} ${esc(x.time)}</b> <small>(${esc(x.round)})</small><div class="sub2">${n} game${n===1?'':'s'} · picks open once the players are known</div></div>`}).join('')}
   return h;
 }
 function mobDayShut(id){try{return (JSON.parse(localStorage.getItem('darts-mobdays')||'[]')).includes(id)}catch(e){return false}}
@@ -2379,7 +2385,8 @@ function mobBoard(order,info){
 function mobResults(order,info){
   const r=[...order].reverse().slice(0,40);
   if(!r.length)return '<div class="mcard">No results yet.</div>';
-  return r.map(m=>{const o=info[m.id];const w=[...o.winners,...(o.otherWinners||[])];
+  const cp=me.admin?`<div class="mcard"><button class="small" style="width:100%" onclick="copyText(daySummary());this.textContent='✅ Copied – paste into WhatsApp'">📋 Copy today's winners message</button></div>`:'';
+  return cp+r.map(m=>{const o=info[m.id];const w=[...o.winners,...(o.otherWinners||[])];
     return `<div class="mcard"><h3>${esc(m.pa)} v ${esc(m.pb)}</h3><div class="sub2">${esc(m.round)} · result <b>${esc(m.result)}</b></div>${w.length?`<span class="pos">🏆 ${w.map(esc).join(', ')} · ${gbp(o.share)} each</span>`:`<span class="neg">No winner – ${gbp(o.pot)} rolled over</span>`}${me.admin?`<div style="margin-top:8px"><button class="ghost small" onclick="if(confirm('Reopen this match? Its result and payouts are removed until you settle it again.'))upd('${m.id}',x=>{x.done=false;x.void=false;x.advance='';x.wd='';x.settledAt=0})">Reopen match</button></div>`:''}</div>`}).join('');
 }
 function mobPlayers(){
