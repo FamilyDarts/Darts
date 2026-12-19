@@ -1185,8 +1185,10 @@ function lockedPicks(m){
   if(m.closed&&!m.done&&!m.void)return true;
   if(S.lockPicks===false||m.unlock||m.done||m.void||!m.sessionId)return false;
   const x=S.sessions.find(q=>q.id===m.sessionId);if(!x)return false;
+  if(S.lockMatch){const e=estStart(m,x);return Date.now()>=e.t}
   return Date.now()>=Date.parse(x.date+'T'+x.time.padStart(5,'0')+':00Z');
 }
+function setLockMatch(v){S.lockMatch=!!v;save();render()}
 function setLock(v){S.lockPicks=!!v;save();render()}
 function badgeMap(order,info){
   const seq={},bd={};
@@ -1457,7 +1459,7 @@ function quickResult(txt){
   autoFill();
 }
 function quickBox(){
-  return `<div class="qr"><b>⚡ Quick result</b><input id="qrIn" type="text" placeholder="e.g. Cullen 3-1 Morris" onkeydown="if(event.key==='Enter')quickResult(this.value)"><button class="small" onclick="quickResult(document.getElementById('qrIn').value)">Settle</button><small>Type the surnames and score, then Enter. You'll be asked to confirm.</small><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><label style="margin:0;font-size:.8rem"><input type="checkbox" ${S.lockPicks===false?'':'checked'} onchange="setLock(this.checked)"> Lock picks when a session starts</label><button class="ghost small" onclick="closeNextSession()">🔒 Close betting – next session</button><button class="ghost small" onclick="copyText(nextSummary())">📋 Copy next match</button><button class="ghost small" onclick="copyText(daySummary())">📋 Copy day summary</button></span></div>`;
+  return `<div class="qr"><b>⚡ Quick result</b><input id="qrIn" type="text" placeholder="e.g. Cullen 3-1 Morris" onkeydown="if(event.key==='Enter')quickResult(this.value)"><button class="small" onclick="quickResult(document.getElementById('qrIn').value)">Settle</button><small>Type the surnames and score, then Enter. You'll be asked to confirm.</small><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><label style="margin:0;font-size:.8rem"><input type="checkbox" ${S.lockPicks===false?'':'checked'} onchange="setLock(this.checked)"> Lock picks when a session starts</label><label style="margin:0;font-size:.8rem" title="Each game locks at its estimated start time instead of when the session starts"><input type="checkbox" ${S.lockMatch?'checked':''} onchange="setLockMatch(this.checked)"> …lock each game at its own start</label><button class="ghost small" onclick="closeNextSession()">🔒 Close betting – next session</button><button class="ghost small" onclick="copyText(nextSummary())">📋 Copy next match</button><button class="ghost small" onclick="copyText(daySummary())">📋 Copy day summary</button></span></div>`;
 }
 function stakeWarn(){
   return ROUNDS.map((r,i)=>{
@@ -2174,6 +2176,7 @@ function pickAllowedAt(m,t){
   if(m.closed)return !!m.closedAt&&t<m.closedAt;
   if(S.lockPicks===false||m.unlock||!m.sessionId)return true;
   const x=S.sessions.find(q=>q.id===m.sessionId);if(!x)return true;
+  if(S.lockMatch)return t<estStart(m,x).t;
   return t<Date.parse(x.date+'T'+x.time.padStart(5,'0')+':00Z');
 }
 function overlayPicks(rr){
@@ -2288,7 +2291,9 @@ setInterval(()=>{
   .mcard h3{margin:0 0 4px;font-size:1.05rem}
   .mcard .sub2{color:var(--muted);font-size:.8rem;margin-bottom:8px}
   .mcard select{width:100%;font-size:1.05rem;padding:12px;margin-top:6px}
-  .mday{margin:14px 2px 8px;color:var(--accent);font-weight:700;font-size:.9rem}
+  .mday{margin:10px 2px 8px;color:var(--accent);font-weight:700;font-size:.9rem;position:sticky;top:46px;z-index:4;background:var(--bg);padding:6px 2px}
+  .mh .thm{background:none;border:0;font-size:1.1rem;padding:0 4px;cursor:pointer}
+  details.pk{margin-top:8px}details.pk summary{cursor:pointer;color:var(--muted);font-size:.8rem}
   .mchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .mchip{font-size:.78rem;border:1px solid var(--line);border-radius:99px;padding:3px 9px;color:var(--muted)}
   .mchip b{color:var(--text)}
@@ -2342,6 +2347,11 @@ async function autoPickMine(){
     const used=[];for(let g=0;g<goesOf(m);g++){const pool=all.filter(v=>!used.includes(v));const v=pool[Math.floor(Math.random()*pool.length)];used.push(v);await mobPick(m.id,g,v)}}
   render();
 }
+function undoLastSettle(){
+  const m=S.matches.filter(q=>q.done&&q.settledAt).sort((a,b)=>b.settledAt-a.settledAt)[0];if(!m)return;
+  if(!confirm('Undo the last settle?\n\n'+m.pa+' v '+m.pb+(m.result?' ('+m.result+')':'')+' goes back to open and its payouts are removed until you settle it again.'))return;
+  upd(m.id,x=>{x.done=false;x.void=false;x.advance='';x.wd='';x.settledAt=0});
+}
 async function autoPickOne(mid){
   const m=S.matches.find(x=>x.id===mid);if(!m||lockedPicks(m)||m.closed||m.done)return;
   const all=[];for(let k=0;k<m.ft;k++){all.push(m.ft+'-'+k);all.push(k+'-'+m.ft)}
@@ -2352,6 +2362,12 @@ function mobPicks(info,who,carry){
   const fam=S.names.includes(who),people=S.names;
   let h='';
   if(me.admin)h+=`<div class="mcard"><label>Picking as</label><select onchange="S.ui.mine=this.value;saveUI();render()">${people.map(n=>`<option ${n===who?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`;
+  {let dis=false;try{dis=localStorage.getItem('darts-a2hs')==='1'}catch(e){}
+   const standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+   if(!dis&&!standalone){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+     h+=`<div class="mcard"><b>📲 Add this to your Home Screen</b><div class="sub2">${ios?'Tap the Share button, then “Add to Home Screen”.':'Open the browser menu (⋮), then “Install app” or “Add to Home screen”.'} It then opens like an app.</div><button class="ghost small" onclick="try{localStorage.setItem('darts-a2hs','1')}catch(e){};render()">Got it</button></div>`}}
+  if(me.admin){const L=preflight(info).filter(x=>x.st!=='ok'&&!/data file|backup|shared data/i.test(x.t)).slice(0,4),lastS=S.matches.filter(m=>m.done&&m.settledAt).sort((a,b)=>b.settledAt-a.settledAt)[0];
+   h+=`<div class="mcard"><b>🛠 Admin to-do</b>${L.length?'<ul style="margin:6px 0 0;padding-left:18px;font-size:.85rem">'+L.map(x=>'<li>'+(x.st==='bad'?'❌ ':'⚠️ ')+esc(x.t||x.m||x.msg||x.label||'')+'</li>').join('')+'</ul>':'<div class="sub2">✅ Nothing needs attention</div>'}${lastS?`<button class="ghost small" style="margin-top:8px" onclick="undoLastSettle()">↩ Undo last settle (${esc(short(lastS.pa))} v ${esc(short(lastS.pb))})</button>`:''}</div>`}
   const list=nextMatches().filter(({m})=>m.pa!=='TBC'&&m.pb!=='TBC');
   if(!list.length)return h+'<div class="mcard">No open matches right now. Check back soon.</div>';
   const sess={};let last='',first=true;
@@ -2376,7 +2392,8 @@ function mobPicks(info,who,carry){
     else if(lk)state='<div class="sub2">🔒 Picks are locked – the session has started.</div>';
     const ents=fam?S.names.filter(n=>m.entrants[n]&&!(o.lockedNow||[]).includes(n)):[];
     const show=true;
-    const chips=show?`<div class="mchips">${ents.map(n=>`<span class="mchip">${esc(n)}: <b>${esc(picksOf(m,n).join(' & ')||'—')}</b>${m.pt&&m.pt[n]&&picksOf(m,n).length?`<small>${ptShort(m.pt[n])}</small>`:''}</span>`).join('')}${namedIn(m).map(n=>`<span class="mchip">${esc(n)}: <b>${esc(picksOfO(m,n).join(' & ')||'—')}</b></span>`).join('')}</div>`:`<div class="mnote" style="margin:8px 0 0">Others' picks show once the session starts.</div>`;
+    const chips0=show?`<div class="mchips">${ents.map(n=>`<span class="mchip">${esc(n)}: <b>${esc(picksOf(m,n).join(' & ')||'—')}</b>${m.pt&&m.pt[n]&&picksOf(m,n).length?`<small>${ptShort(m.pt[n])}</small>`:''}</span>`).join('')}${namedIn(m).map(n=>`<span class="mchip">${esc(n)}: <b>${esc(picksOfO(m,n).join(' & ')||'—')}</b></span>`).join('')}</div>`:`<div class="mnote" style="margin:8px 0 0">Others' picks show once the session starts.</div>`;
+    const chips=show?`<details class="pk"><summary>👥 See everyone's picks</summary>${chips0}</details>`:chips0;
     const got=inn&&!rl&&cur.some(Boolean);
     const admbtn=me.admin?(m.closed?`<button class="ghost small" style="margin-top:8px" onclick="closeBetting('${m.id}',false)">Reopen betting</button>`:(!lk?`<button class="ghost small" style="margin-top:8px" onclick="closeBetting('${m.id}',true)">🔒 Close betting</button>`:'')):'';
     const admSet=me.admin?`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><label style="font-size:.8rem;color:var(--muted)">Final score (${esc(short(m.pa))}-${esc(short(m.pb))}) · admin</label><div style="display:flex;gap:8px;align-items:center;margin-top:4px"><select style="flex:1" onchange="upd('${m.id}',x=>x.result=this.value)">${scoreOpts(m,m.result)}</select><button class="small" onclick="settle('${m.id}')">Settle match</button></div><div style="display:flex;gap:8px;margin-top:6px"><button class="ghost small" onclick="voidMatch('${m.id}')">Void match</button></div></div>`:'';
@@ -2455,7 +2472,7 @@ function renderMob(){
   const winH=wins.length?`<div class="mwin" onclick="mobSeenWins()">🏆 ${wins.map(m=>'You won '+gbp(info[m.id].share)+' on '+esc(m.pa)+' v '+esc(m.pb)+'!').join('<br>🏆 ')}<small>Tap to dismiss</small></div>`:'';
   const nx=nextMatches().filter(({m})=>m.pa!=='TBC')[0];
   const cd=nx?(()=>{const e=estStart(nx.m,nx.x);return e&&e.t?` <span class="mcd" data-t="${e.t}"></span>`:''})():'';
-  el.innerHTML=`<div class="mh"><b>🎯 Darts Pot</b>${cd}<span class="mwho">${me.admin?'Admin':esc(me.name||'')}</span></div><div class="mb">${winH}${body}</div><div class="mtabs">${tabs.map(([k,i,l])=>`<button class="${mobTab===k?'on':''}" onclick="mobSet('${k}')"><span>${i}</span>${l}</button>`).join('')}</div>`;
+  el.innerHTML=`<div class="mh"><b>🎯 Darts Pot</b>${cd}<span class="mwho">${me.admin?'Admin':esc(me.name||'')}</span><button class="thm" title="Light / dark" onclick="toggleTheme();render()">${effTheme()==='dark'?'☀️':'🌙'}</button></div><div class="mb">${winH}${body}</div><div class="mtabs">${tabs.map(([k,i,l])=>`<button class="${mobTab===k?'on':''}" onclick="mobSet('${k}')"><span>${i}</span>${l}</button>`).join('')}</div>`;
   tickMob();
 }
 function tickMob(){document.querySelectorAll('.mcd[data-t]').forEach(e=>{const ms=+e.dataset.t-Date.now();if(ms<=0){e.textContent='LIVE';return}const t=Math.floor(ms/1000),d=Math.floor(t/86400),h=Math.floor(t%86400/3600),m=Math.floor(t%3600/60),p=n=>String(n).padStart(2,'0');e.textContent='next in '+(d?d+'d ':'')+p(h)+':'+p(m)+':'+p(t%60)})}
