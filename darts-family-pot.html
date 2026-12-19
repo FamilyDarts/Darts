@@ -2342,6 +2342,12 @@ async function autoPickMine(){
     const used=[];for(let g=0;g<goesOf(m);g++){const pool=all.filter(v=>!used.includes(v));const v=pool[Math.floor(Math.random()*pool.length)];used.push(v);await mobPick(m.id,g,v)}}
   render();
 }
+async function autoPickOne(mid){
+  const m=S.matches.find(x=>x.id===mid);if(!m||lockedPicks(m)||m.closed||m.done)return;
+  const all=[];for(let k=0;k<m.ft;k++){all.push(m.ft+'-'+k);all.push(k+'-'+m.ft)}
+  const used=[];for(let g=0;g<goesOf(m);g++){const pool=all.filter(v=>!used.includes(v));const v=pool[Math.floor(Math.random()*pool.length)];used.push(v);await mobPick(mid,g,v)}
+  render();
+}
 function mobPicks(info,who,carry){
   const fam=S.names.includes(who),people=S.names;
   let h='';
@@ -2374,7 +2380,7 @@ function mobPicks(info,who,carry){
     const got=inn&&!rl&&cur.some(Boolean);
     const admbtn=me.admin?(m.closed?`<button class="ghost small" style="margin-top:8px" onclick="closeBetting('${m.id}',false)">Reopen betting</button>`:(!lk?`<button class="ghost small" style="margin-top:8px" onclick="closeBetting('${m.id}',true)">🔒 Close betting</button>`:'')):'';
     const admSet=me.admin?`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><label style="font-size:.8rem;color:var(--muted)">Final score (${esc(short(m.pa))}-${esc(short(m.pb))}) · admin</label><div style="display:flex;gap:8px;align-items:center;margin-top:4px"><select style="flex:1" onchange="upd('${m.id}',x=>x.result=this.value)">${scoreOpts(m,m.result)}</select><button class="small" onclick="settle('${m.id}')">Settle match</button></div><div style="display:flex;gap:8px;margin-top:6px"><button class="ghost small" onclick="voidMatch('${m.id}')">Void match</button></div></div>`:'';
-    h+=`<div class="mcard"><h3>${esc(m.pa)} v ${esc(m.pb)}</h3><div class="sub2">${esc(m.round)} · first to ${m.ft} · stake ${(S.free||{})[who]?'£0.00 (takes part, not paid out)':gbp(stakeOf(m))}${first&&carry>0?' · 🔥 rollover '+gbp(carry):''}${es?' · est '+esc(ukTime(es.t)):''} ${got?'· <span class="pos">✅ picked'+(m.pt&&m.pt[who]?' '+ptShort(m.pt[who]):'')+'</span>':(inn&&!dis?'· <span class="neg">⚠ no pick yet</span>':'')}</div>${state}${sel}${chips}${admbtn}${admSet}</div>`;
+    h+=`<div class="mcard"><h3>${esc(m.pa)} v ${esc(m.pb)}</h3><div class="sub2">${esc(m.round)} · first to ${m.ft} · stake ${(S.free||{})[who]?'£0.00 (takes part, not paid out)':gbp(stakeOf(m))}${first&&carry>0?' · 🔥 rollover '+gbp(carry):''}${es?' · est '+esc(ukTime(es.t)):''} ${got?'· <span class="pos">✅ picked'+(m.pt&&m.pt[who]?' '+ptShort(m.pt[who]):'')+'</span>':(inn&&!dis?'· <span class="neg">⚠ no pick yet</span>':'')}</div>${state}${sel}${dis?'':`<button class="ghost small" style="margin-top:6px" onclick="autoPickOne('${m.id}')">🎲 ${got?'Re-roll':'Auto pick'}</button>`}${chips}${admbtn}${admSet}</div>`;
     first=false;
   });
   if(last)h+='</div>';
