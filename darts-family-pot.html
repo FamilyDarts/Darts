@@ -695,6 +695,31 @@ function ensure(d){
       }
     }
   }catch(e){}
+  // One-time Round 2 correction for 20-21 Dec (order of play per Sky Sports / PDC; 22-23 Dec not yet published)
+  try{
+    if(!d.fixSched2&&d.season&&d.season.id==='2026-27'&&Array.isArray(d.sessions)&&Array.isArray(d.matches)){
+      const OFF={'s-2026-12-20-a':[['dekker','white'],['gilding','muramatsu'],['drayton','graaf'],['cullen','williams']],
+        's-2026-12-20-e':[['doets','scutt'],['greaves','clemens'],['littler','sevada'],['wattimena','evans']],
+        's-2026-12-21-a':[['edhouse','william'],['ratajski','perez'],['gawlas','manby'],['cross','pietreczko']],
+        's-2026-12-21-e':[['schindler','sedlacek'],['hunt','self'],['humphries','brooks'],['aspinall','rydz']]};
+      const r2=d.matches.filter(m=>m.round==='Round 2'&&!m.void);
+      const find=pr=>{const f=r2.filter(m=>{const t=(m.pa+'|'+m.pb).toLowerCase();return t.includes(pr[0])&&t.includes(pr[1])});return f.length===1?f[0]:null};
+      const plan=[];let ok=true;
+      Object.keys(OFF).forEach(sid=>OFF[sid].forEach((pr,i)=>{const m=find(pr);if(!m||m.done)ok=false;else plan.push([m,sid,i])}));
+      const sk=id=>{const x=d.sessions.find(q=>q.id===id);return x?x.date+' '+x.time:'~'};
+      const fill=['s-2026-12-22-a','s-2026-12-22-e','s-2026-12-23-a','s-2026-12-23-e'];
+      if(ok&&plan.length===16&&fill.every(id=>d.sessions.some(x=>x.id===id))){
+        const moved=new Set(plan.map(q=>q[0].id));
+        const rest=r2.filter(m=>!moved.has(m.id)&&!m.done).sort((a,b)=>{const A=sk(a.sessionId),B=sk(b.sessionId);return A<B?-1:A>B?1:((a.ord==null?99:a.ord)-(b.ord==null?99:b.ord))});
+        if(rest.length<=16){
+          plan.forEach(([m,sid,i])=>{m.sessionId=sid;m.ord=i});
+          rest.forEach((m,i)=>{m.sessionId=fill[Math.floor(i/4)];m.ord=i%4});
+          d.fixSched2=1;
+          setTimeout(()=>{try{save()}catch(e){}},800);
+        }
+      }
+    }
+  }catch(e){}
   return d;
 }
 let S=load();
