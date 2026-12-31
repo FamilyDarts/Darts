@@ -479,7 +479,7 @@
   <div class="msg" id="loginsBox" style="margin:0 0 10px"></div>
   <div class="row" style="margin-bottom:4px"><button class="ghost" onclick="linkBackup()">Choose backup folder</button><button class="ghost" onclick="backupNow(true)">Back up now</button></div>
   <div class="msg" id="bkStatus" style="margin:0 0 10px"></div>
-  <div class="msg" style="margin:0 0 10px">Save <b>darts-pot-data.json</b> in the shared OneDrive folder. Everyone opens this page in Chrome or Edge and links that same file. Changes are written to it automatically and picked up by everyone else every few seconds. Try not to edit at exactly the same moment as someone else.</div>
+  <div class="msg" style="margin:0 0 10px">Save <b>darts-pot-data.json</b> in the shared OneDrive folder. Everyone opens this page in Chrome or Edge and links that same file. Changes are written to it automatically and picked up by everyone else every few seconds. Try not to edit at exactly the same moment as someone else. <b>When online sync is on</b>, the file is only a saved copy and is never loaded.</div>
   <div class="row">
     <button class="ghost" onclick="exportData()">Export backup</button>
     <button class="ghost" onclick="document.getElementById('imp').click()">Import backup</button>
@@ -1522,7 +1522,8 @@ function bulk(a){
 const goesOf=m=>Math.max(1,Math.min(3,m.goes||1));
 const ptFull=t=>new Date(t).toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 const ptShort=t=>new Date(t).toLocaleString('en-GB',{timeZone:'Europe/London',weekday:'short',hour:'2-digit',minute:'2-digit'}).replace(',','');
-function ptStamp(m,n){const t=m.pt&&m.pt[n];if(!t)return '';const has=S.names.includes(n)?picksOf(m,n).length:picksOfO(m,n).length;if(!has)return '';return `<small class="ptm" title="Pick entered ${ptFull(t)}">⏱ ${ptShort(t)}</small>`}
+const isLk=(m,n)=>!!(m.lk&&m.lk[n]);
+function ptStamp(m,n){const t=m.pt&&m.pt[n];if(!t)return '';const has=S.names.includes(n)?picksOf(m,n).length:picksOfO(m,n).length;if(!has)return '';return `<small class="ptm" title="${isLk(m,n)?'Lucky dip – ':''}Pick entered ${ptFull(t)}">${isLk(m,n)?'🎲 lucky dip · ':''}⏱ ${ptShort(t)}</small>`}
 const picksOf=(m,n)=>{const e=(m.extra&&m.extra[n])||[];const a=[m.picks[n]];for(let k=0;k<goesOf(m)-1;k++)a.push(e[k]);return a.filter(Boolean)};
 function compute(){
   const tot={};S.names.forEach(n=>tot[n]={staked:0,won:0});
@@ -1986,13 +1987,19 @@ async function readFile(){const f=await fh.getFile();const t=await f.text();if(!
 async function perm(ask){try{if(await fh.queryPermission({mode:'readwrite'})==='granted')return true;if(ask)return (await fh.requestPermission({mode:'readwrite'}))==='granted'}catch(e){}return false}
 function adopt(d){const ui=S.ui;S=ensure(d.state);S.ui=ui||S.ui;fileRev=d.rev||0;try{lastJ=snapJ();HIST=[]}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const nowT=()=>new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+// With online sync on, the linked file is only ever a saved copy: it is written to, never loaded from.
+async function useFile(d){
+  if(cloud.on||!d)await writeNow(true);
+  else{adopt(d);render();lastSaved='loaded '+nowT()}
+}
 async function writeNow(force){
   if(!fh||fileState!=='ok')return;
+  if(cloud.on&&!cloud.rev)return; // online version not loaded yet: do not save an old copy over the file
   if(writing){pending=true;return}
   writing=true;
   try{
     const cur=await readFile();
-    if(cur&&cur.rev>fileRev&&!force){
+    if(cur&&cur.rev>fileRev&&!force&&!cloud.on){
       if(!confirm('The shared data file was updated by someone else since you last loaded it.\n\nOK = overwrite it with YOUR version\nCancel = load THEIR version (your latest change is lost)')){
         adopt(cur);render();writing=false;lastSaved='loaded their version '+nowT();setStatus();return;
       }
@@ -2006,15 +2013,15 @@ async function writeNow(force){
 }
 function queueWrite(){clearTimeout(writeTimer);writeTimer=setTimeout(()=>writeNow(),400)}
 async function pollFile(){
-  if(!fh||fileState!=='ok'||writing)return;
+  if(cloud.on||!fh||fileState!=='ok'||writing)return;
   const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;
-  try{const cur=await readFile();if(cur&&cur.rev>fileRev){adopt(cur);render();lastSaved='updated by someone else '+nowT();setStatus()}}catch(e){}
+  try{const cur=await readFile();if(cur&&cur.rev>fileRev&&!cloud.on){adopt(cur);render();lastSaved='updated by someone else '+nowT();setStatus()}}catch(e){}
 }
 function setStatus(){
   const el=document.getElementById('linkStatus');if(!el)return;
   let t;
   if(!FS_OK)t='Auto-save to a file needs Chrome or Edge on a computer. Use Export/Import backup instead.';
-  else if(fileState==='ok')t=`✅ Linked to <b>${esc(fh.name)}</b> · ${esc(lastSaved||'connected')} · checks for changes every few seconds`;
+  else if(fileState==='ok')t=`✅ Linked to <b>${esc(fh.name)}</b> · ${esc(lastSaved||'connected')} · ${cloud.on?'saves a copy of the online data':'checks for changes every few seconds'}`;
   else if(fileState==='needperm')t=`⚠️ <b>${esc(fh.name)}</b> needs reconnecting (the browser asks once per visit) <button class="small" onclick="reconnect()">Reconnect</button>`;
   else if(fileState==='error')t='⚠️ Could not read or write the data file. Try Reconnect, or link it again.';
   else t='Not linked – data is only stored in this browser.';
@@ -2029,19 +2036,19 @@ async function linkNew(){
 }
 async function linkExisting(){
   try{
-    [fh]=await showOpenFilePicker({types:[{description:'JSON',accept:{'application/json':['.json']}}]});
-    await idbSet('fh',fh);
+    const [h]=await showOpenFilePicker({types:[{description:'JSON',accept:{'application/json':['.json']}}]});
+    if(cloud.on&&!confirm('Online sync is on, so this file will not be loaded. Its contents will be REPLACED with the online data.\n\nOK = link it and save the online data to it\nCancel = leave the file alone\n\nTo load data from a file, use Import backup instead.'))return;
+    fh=h;await idbSet('fh',fh);
     if(!(await perm(true))){fileState='needperm';setStatus();return}
     fileState='ok';
-    const d=await readFile();
-    if(d){adopt(d);render();lastSaved='loaded '+nowT()}else{await writeNow(true)}
+    await useFile(await readFile());
   }catch(e){}
   setStatus();
 }
 async function reconnect(){
   if(await perm(true)){
     fileState='ok';
-    try{const d=await readFile();if(d){adopt(d);render();lastSaved='loaded '+nowT()}else await writeNow(true)}catch(e){fileState='error'}
+    try{await useFile(await readFile())}catch(e){fileState='error'}
   }
   setStatus();
 }
@@ -2053,7 +2060,7 @@ async function initLink(){
     fh=h;
     if(await perm(false)){
       fileState='ok';
-      try{const d=await readFile();if(d){adopt(d);render();lastSaved='loaded '+nowT()}}catch(e){fileState='error'}
+      try{const d=await readFile();if(d)await useFile(d)}catch(e){fileState='error'}
     }else fileState='needperm';
   }
   setStatus();
@@ -2078,7 +2085,7 @@ function cloudStatus(){
   const el=document.getElementById('cloudStatus');
   let t;
   if(!cloud.on)t='Online sync is off. <button class="small" onclick="cloudToggle(true)">Turn on</button>';
-  else if(cloud.state==='ok')t='☁️ Online sync <b>on</b> as <b>'+(me.admin?'Admin':esc(me.name))+'</b> · '+esc(cloud.last||'connected')+' <button class="small ghost" onclick="cloudToggle(false)">Turn off</button> <button class="small ghost" onclick="showPinDialog()">🔑 Change my PIN</button> <button class="small ghost" onclick="showGuide()">📖 Guide</button> <button class="small ghost" onclick="cloudSignOut()">Sign out</button>';
+  else if(cloud.state==='ok')t='☁️ Online sync <b>on</b> as <b>'+(me.admin?'Admin':esc(me.name))+'</b> · '+esc(cloud.last||'connected')+' <button class="small ghost" onclick="cloudToggle(false)">Turn off</button> <button class="small ghost" onclick="showPinDialog()">🔑 Change my PIN</button> <button class="small ghost" onclick="showGuide()">📖 Guide</button> <button class="small ghost" onclick="cloudSignOut()">Sign out</button>'+(me.admin?localCopyHtml():'');
   else if(cloud.state==='connecting')t='☁️ Connecting…';
   else if(cloud.state==='login')t='☁️ Not signed in. <button class="small" onclick="showLogin()">Sign in</button>';
   else t='⚠️ Online sync problem: '+esc(cloud.err||'unknown')+' <button class="small" onclick="cloudToggle(true)">Retry</button>';
@@ -2170,8 +2177,9 @@ async function cloudStart(usr){
   else{
     const d=snap.data();
     if(d.rev>cloud.rev){
-      if(me.admin&&d.json!==cloudPayload()&&cloud.rev===0&&!confirm('Online data already exists.\n\nOK = load the ONLINE version onto this device\nCancel = overwrite online with what is on THIS device'))await cloudPush(true);
-      else cloudAdopt(d);
+      // Online always wins. Unsynced changes on this device are kept aside; see replaceOnline().
+      if(me.admin&&d.json!==cloudPayload()&&hasUnsynced())keepLocalCopy(cloudPayload());
+      cloudAdopt(d);
     }
   }
   cloud.unsubs.forEach(u=>u());cloud.unsubs=[];
@@ -2188,12 +2196,41 @@ async function cloudStart(usr){
     else if(d.rev>cloud.rev)cloud.rev=d.rev;
   },e=>cloudFail(e)));
   cloud.state='ok';cloud.err='';cloud.last='connected '+nowT();
-  cloudStatus();render();pingSeen(true);
+  cloudStatus();render();pingSeen(true);queueWrite();
+}
+/* This device's unsynced copy: set aside when the online version is loaded over it */
+const LCKEY='darts-local-copy',SYKEY='darts-synced';
+function hashOf(t){let h=5381;for(let i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return t.length+':'+h}
+function markSynced(json){try{localStorage.setItem(SYKEY,hashOf(json))}catch(e){}}
+function hasUnsynced(){
+  try{if(localStorage.getItem(SYKEY)===hashOf(cloudPayload()))return false}catch(e){}
+  return S.matches.some(m=>m.done||Object.values(m.picks||{}).some(Boolean)||Object.values(m.opicks||{}).some(a=>(a||[]).some(Boolean)));
+}
+function keepLocalCopy(json){try{localStorage.setItem(LCKEY,JSON.stringify({at:Date.now(),json}))}catch(e){}}
+function getLocalCopy(){try{const c=JSON.parse(localStorage.getItem(LCKEY)),st=JSON.parse(c.json);return st.names&&st.matches?{at:c.at,json:c.json,st}:null}catch(e){return null}}
+function dropLocalCopy(){if(!confirm('Delete the copy set aside on this device? The online data is not affected.'))return;try{localStorage.removeItem(LCKEY)}catch(e){}cloudStatus()}
+function localCopyHtml(){
+  const c=getLocalCopy();if(!c)return '';
+  const n=a=>a.filter(m=>m.done).length;
+  return `<div style="margin-top:8px">⚠️ A different copy of the data was set aside on this device on ${esc(new Date(c.at).toLocaleString('en-GB'))} (${n(c.st.matches)} matches settled; online has ${n(S.matches)}). You are using the online version. <button class="small ghost" onclick="replaceOnline()">Replace online data with this copy…</button> <button class="small ghost" onclick="dropLocalCopy()">Delete copy</button></div>`;
+}
+async function replaceOnline(){
+  const c=getLocalCopy();if(!c||!me.admin||cloud.state!=='ok')return;
+  if(cloud.busy){alert('Still saving – try again in a moment.');return}
+  const v=prompt('This replaces the online data for EVERYONE with the copy set aside on this device. Newer results and picks could be lost.\n\nType REPLACE to go ahead.');
+  if(v===null)return;
+  if(v.trim().toUpperCase()!=='REPLACE'){alert('Nothing was changed.');return}
+  const prev=cloudPayload();
+  adopt({state:c.st,rev:fileRev});
+  await cloudPush(true);
+  if(cloud.state!=='ok'){adopt({state:JSON.parse(prev),rev:fileRev});render();alert('Could not replace the online data. Nothing was changed.');return}
+  keepLocalCopy(prev);cloudStatus();render();
+  alert('Online data replaced. The previous online version is now the copy set aside on this device, so you can swap back.');
 }
 function cloudAdopt(d){
   let st;try{st=JSON.parse(d.json)}catch(e){return}
   if(!(st&&st.names&&st.matches))return;
-  adopt({state:st,rev:fileRev});cloud.rev=d.rev;cloud.last='updated '+nowT();
+  adopt({state:st,rev:fileRev});cloud.rev=d.rev;cloud.last='updated '+nowT();markSynced(cloudPayload());
   try{overlayPicks(false)}catch(e){}
   cloudStatus();
 }
@@ -2218,6 +2255,7 @@ function overlayPicks(rr){
       const v=e.v.map(x=>x||'');
       if(fam){if(!m.entrants[n])return;m.picks[n]=v[0]||'';if(v.length>1){m.extra=m.extra||{};m.extra[n]=v.slice(1)}}
       else{if(!namedIn(m).includes(n))return;m.opicks=m.opicks||{};m.opicks[n]=v}
+      m.lk=m.lk||{};if(e.l)m.lk[n]=1;else delete m.lk[n];
       m.pt[n]=e.t;ch=true;
     });
   });
@@ -2243,7 +2281,7 @@ async function cloudPush(force){
     if(res.conflict){
       if(confirm('Online data was changed from another device since you last synced.\n\nOK = overwrite online with YOUR version\nCancel = load THEIR version (your latest change is lost)')){cloud.busy=false;return cloudPush(true)}
       cloudAdopt(res.conflict);render();
-    }else{cloud.rev=res.rev;cloud.last='saved '+nowT()}
+    }else{cloud.rev=res.rev;cloud.last='saved '+nowT();markSynced(json)}
     cloud.state='ok';
   }catch(e){cloudFail(e)}
   cloud.busy=false;cloudStatus();
@@ -2348,19 +2386,20 @@ function mobCur(m,n){
   else((m.opicks&&m.opicks[n])||[]).forEach(x=>a.push(x||''));
   while(a.length<g)a.push('');return a.slice(0,g);
 }
-async function mobPick(mid,k,val){
+async function mobPick(mid,k,val,lucky){
   const m=S.matches.find(x=>x.id===mid);if(!m)return;
   const n=mobWho(),cur=mobCur(m,n);cur[k]=val;
   const fam=S.names.includes(n);
   if(me.admin||!cloud.sdk){
-    upd(mid,x=>{if(fam){x.picks[n]=cur[0]||'';if(cur.length>1){x.extra=x.extra||{};x.extra[n]=cur.slice(1)}}else{x.opicks=x.opicks||{};x.opicks[n]=cur}x.pt=x.pt||{};x.pt[n]=Date.now()});
+    upd(mid,x=>{if(fam){x.picks[n]=cur[0]||'';if(cur.length>1){x.extra=x.extra||{};x.extra[n]=cur.slice(1)}}else{x.opicks=x.opicks||{};x.opicks[n]=cur}x.pt=x.pt||{};x.pt[n]=Date.now();x.lk=x.lk||{};if(lucky)x.lk[n]=1;else delete x.lk[n]});
     return;
   }
   const t=Date.now(),fs=cloud.sdk.fs;
   const doc=cloud.picks[me.slug]=cloud.picks[me.slug]||{name:me.name,slug:me.slug,p:{}};
-  doc.p[mid]={v:cur,t};
+  doc.p[mid]={v:cur,t,l:lucky?1:0};
+  {const mm=S.matches.find(x=>x.id===mid);if(mm){mm.lk=mm.lk||{};if(lucky)mm.lk[n]=1;else delete mm.lk[n]}}
   overlayPicks(false);render();
-  try{await fs.setDoc(fs.doc(cloud.db,'picks',me.slug),{name:me.name,slug:me.slug,p:{[mid]:{v:cur,t}}},{merge:true});cloud.last='pick saved '+nowT()}
+  try{await fs.setDoc(fs.doc(cloud.db,'picks',me.slug),{name:me.name,slug:me.slug,p:{[mid]:{v:cur,t,l:lucky?1:0}}},{merge:true});cloud.last='pick saved '+nowT()}
   catch(e){alert('Could not save that pick – check your connection and try again.\n('+(e.code||e.message)+')')}
 }
 async function autoPickMine(){
