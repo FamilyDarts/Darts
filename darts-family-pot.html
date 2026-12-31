@@ -188,7 +188,9 @@
   .wall .legend{font-size:.7em;color:var(--muted);display:flex;gap:1em}.wall .legend b{display:inline-block;width:.8em;height:.8em;border-radius:2px;margin-right:.3em;vertical-align:-.1em}
   .wall .side{padding:1em 1.1em;gap:.5em}
   .wall h3{margin:0;font-size:.8em;text-transform:uppercase;letter-spacing:.1em;color:var(--accent)}
-  .wall .plist{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;gap:.5em;overflow:hidden}
+  .wall .plist{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:.15em;overflow:hidden}
+  .wall .plist .prow{padding:.15em .3em}.wall .plist .prow.pod{padding:.25em .5em;margin:0}
+  .wall .plist .pnm{display:flex;align-items:center;gap:.7em}.wall .plist .pnm b{flex:none;max-width:62%}.wall .plist .fam-t{display:none}.wall .plist .pnm small{flex:1;min-width:0;font-size:.62em;line-height:1.15}
   .wall .prow{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto auto;gap:.6em;align-items:center;padding:.3em 0;border-bottom:1px solid var(--line)}
   .wall .prow:last-child{border-bottom:none}
   .wall .rk{font-weight:800;color:var(--muted);text-align:center}.wall .prow:nth-child(1) .rk{color:#f0c030}.wall .prow:nth-child(2) .rk{color:#c9d1e6}.wall .prow:nth-child(3) .rk{color:#d08a4a}
@@ -235,9 +237,6 @@
   .wall .lkchip{font-size:.75em;font-weight:700;padding:.35em .9em;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
   .wall .lkchip.ok{color:var(--good);border-color:var(--good)}
   .wall .lkchip.bad{color:#fff;background:var(--board-red);border-color:var(--board-red);cursor:pointer;animation:pulse 2s infinite}
-  .wall .pscr{display:flex;flex-direction:column;gap:.5em;padding-bottom:.5em;animation:pscroll linear infinite}
-  .wall .plist:hover .pscr{animation-play-state:paused}
-  @keyframes pscroll{to{transform:translateY(-50%)}}
   .warnbox{border:1px solid var(--accent);background:var(--p1);border-radius:8px;padding:8px 12px;margin:0 0 8px;font-size:.88rem}
   .qr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;padding:8px 12px;background:var(--p1);border:1px solid var(--line);border-radius:8px}
   .qr input{width:min(340px,100%);padding:5px 8px}
@@ -271,9 +270,6 @@
   .ov .who{font-size:2em;font-weight:800;margin:.4em 0}.ov .pay{font-size:1.4em;color:var(--muted)}
   .ov .cf i{position:absolute;top:-6vh;width:.8vw;height:1.6vw;animation:cfall 4.5s linear infinite;opacity:.9}
   @keyframes cfall{to{transform:translateY(112vh) rotate(720deg)}}
-  .wall .spark{border-top:1px solid var(--line);padding-top:.4em}
-  .wall .spark svg{width:100%;height:7em;display:block}
-  .wall .spark .sl{display:flex;flex-wrap:wrap;gap:.2em .9em;font-size:.65em;color:var(--muted)}.wall .spark .sl b{display:inline-block;width:.9em;height:.25em;margin-right:.3em;vertical-align:middle;border-radius:2px}
 
   /* ops */
   .pf{list-style:none;margin:0;padding:0}.pf li{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px solid var(--line);font-size:.85rem}.pf li:last-child{border-bottom:none}
@@ -282,14 +278,6 @@
   .logbox{max-height:280px;overflow-y:auto;font-size:.8rem}.logbox div{padding:3px 0;border-bottom:1px solid var(--line)}.logbox span{color:var(--muted);margin-right:6px;white-space:nowrap}
   .champ{border:2px solid var(--accent);border-radius:12px;padding:12px 16px;margin-bottom:12px;background:var(--p1)}
   .champ h3{margin:0 0 4px;color:var(--accent)}
-  .wall .sp{display:none;flex-direction:column;gap:.5em;flex:1;min-height:0}.wall .sp.on{display:flex}
-  .wall .dots{display:flex;gap:.5em;justify-content:center;padding-top:.3em}.wall .dots i{width:.6em;height:.6em;border-radius:50%;background:var(--line)}.wall .dots i.on{background:var(--accent)}
-  .wall .hlg{display:grid;grid-template-columns:repeat(2,1fr);gap:.5em;flex:1;align-content:start}
-  .wall .hlg div{background:var(--p1);border:1px solid var(--line);border-radius:.7em;padding:.5em .7em}.wall .hlg b{display:block;font-size:1.5em;color:var(--accent);line-height:1.1}.wall .hlg span{font-size:.7em;color:var(--muted)}
-  .wall .rl{display:flex;flex-direction:column;gap:.35em;overflow:hidden}
-  .wall .rl div{display:flex;justify-content:space-between;gap:.6em;border-bottom:1px solid var(--line);padding:.25em 0;font-size:.85em}.wall .rl div span:last-child{color:var(--muted);text-align:right}
-  .wall .prg{display:grid;grid-template-columns:7em 1fr 4em;gap:.5em;align-items:center;font-size:.8em}.wall .prg .bar2{height:.7em;border-radius:99px;background:var(--line);overflow:hidden}.wall .prg .bar2 i{display:block;height:100%;background:var(--accent)}
-  .wall .mini{flex:1;min-height:0;display:flex;gap:.6em}.wall .mini .brc{min-width:0;display:flex;flex-direction:column}.wall .mini .brcol{flex:1}.wall .mini .brb{font-size:.62em;padding:.2em .5em}.wall .mini .brc h5{font-size:.6em}
 
   .nk{display:block;font-style:italic;font-weight:500;font-size:.78rem;color:var(--accent);margin-top:1px}
   .mc .mp.b .nk{text-align:right}
@@ -355,7 +343,8 @@
   #statsPage tr.frow td:first-child{box-shadow:inset .25em 0 0 #ffcf3a}
   #statsPage tr.frow .pos,#statsPage tr.frow .neg{color:var(--text)}
   .wall .wpk{margin-left:auto;font-size:.8em;padding:.4em 1em;border-radius:99px}
-  .wall .fam.can{cursor:pointer}.wall .fam.can:hover .ft{border-color:var(--accent)}
+  .wall .fam.can .ft{cursor:pointer}.wall .fam.can .ft:hover{border-color:var(--accent)}
+  #ov2 .ov2box.one{max-width:min(720px,94vw)}.one .wsr{grid-template-columns:repeat(var(--n),minmax(0,1fr))}.one .wsr button{padding:14px 4px;font-size:1.15em}.one .wsr small{font-size:.65em}
   #ov2 .ov2box.wide{max-width:min(1100px,96vw);max-height:94vh;font-size:clamp(14px,.55vw + .5vh,22px)}
   .wsh{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}.wsh h2{margin:0!important}
   .wsh select{flex:1;min-width:220px}
@@ -1131,10 +1120,11 @@ function renderWall(order,info,tot,carry,locked){
     const pa=aW+bW?Math.round(aW/(aW+bW)*100):50;
     const noPick=namedIn(m).filter(n=>!picksOfO(m,n).length).length+S.names.filter(n=>o.ents.includes(n)&&!picksOf(m,n).length).length;
     const famTiles=S.names.map(n=>{
-      if(o.excluded.includes(n)||(o.lockedNow||[]).includes(n))return `<div class="ft none"><div class="n">${esc(n)}</div><div class="s">🔒</div><div class="w">rollover lock</div></div>`;
-      if(!m.entrants[n])return `<div class="ft none"><div class="n">${esc(n)}</div><div class="s">–</div><div class="w">sitting out</div></div>`;
+      const tc=wallCan()?` onclick="wallPick1('${m.id}','${jsq(esc(n))}')" title="Pick for ${esc(n)}"`:'';
+      if(o.excluded.includes(n)||(o.lockedNow||[]).includes(n))return `<div class="ft none"${tc}><div class="n">${esc(n)}</div><div class="s">🔒</div><div class="w">rollover lock</div></div>`;
+      if(!m.entrants[n])return `<div class="ft none"${tc}><div class="n">${esc(n)}</div><div class="s">–</div><div class="w">sitting out</div></div>`;
       const ps=picksOf(m,n);
-      return `<div class="ft ${ps.length?'':'none'}"><div class="n">${esc(n)}</div><div class="s">${ps.length?esc(ps.join(' & ')):'?'}</div><div class="w">${ps.length?esc(ps.map(q=>{const t=q.split('-').map(Number);return short(t[0]>t[1]?m.pa:m.pb)}).join(' & ')+' win'):'no pick yet'}</div></div>`}).join('');
+      return `<div class="ft ${ps.length?'':'none'}"${tc}><div class="n">${esc(n)}</div><div class="s">${ps.length?esc(ps.join(' & ')):'?'}</div><div class="w">${ps.length?esc(ps.map(q=>{const t=q.split('-').map(Number);return short(t[0]>t[1]?m.pa:m.pb)}).join(' & ')+' win'):'no pick yet'}</div></div>`}).join('');
     const chart=cols.map(c=>{const t=cnt(c),q=c.split('-').map(Number),side=q[0]>q[1]?'a':'b';
       return `<div class="col"><div class="cnt">${t||''}</div><div class="bw"><div class="bar" style="height:${t?Math.max(8,Math.round(t/mx*100)):0}%"><i class="o" style="flex:${by[c].o.length}"></i><i class="f" style="flex:${by[c].f.length}"></i></div></div><div class="sc ${side}">${c}</div><div class="nm">${by[c].f.map(esc).join(', ')}${by[c].o.length?` <span>${by[c].f.length?'+':''}${by[c].o.length} other${by[c].o.length===1?'':'s'}</span>`:''}</div></div>`}).join('');
     hero=`<div class="hero">
@@ -1144,7 +1134,7 @@ function renderWall(order,info,tot,carry,locked){
         <div class="mid"><small>Pot</small><b>${gbp(o.pot)}</b>${carry>0?`<em>+ ${gbp(carry)} rollover</em>`:`<em>${stakeTbd(m)?'Stake TBC':gbp(stakeOf(m))+' each'}</em>`}</div>
         <div class="pn b"><small>&nbsp;</small><b>${esc(m.pb)}</b>${nickH(m.pb)}</div></div>
       <div class="sub2"><span><b>${fam+oth}</b> players</span>${carry>0?`<span>Winner takes <b>${gbp(round2(o.pot+carry))}</b></span>`:''}${noPick?`<span><b>${noPick}</b> still to pick</span>`:''}${m.note?`<span>📝 ${esc(m.note)}</span>`:''}</div>
-      <div class="fam${wallCan()?' can':''}"${wallCan()?` onclick="wallPicks('${m.id}')" title="Click to enter picks or settle"`:''}>${famTiles}</div>
+      <div class="fam${wallCan()?' can':''}">${famTiles}</div>
       <div class="back"><i class="ba" style="width:${pa}%">${esc(short(m.pa))} ${pa}%</i><i class="bb" style="width:${100-pa}%">${100-pa}% ${esc(short(m.pb))}</i></div>
       <div class="chart">${chart}</div>
       <div class="legend"><span><b style="background:var(--accent)"></b>Players</span></div>
@@ -1166,7 +1156,7 @@ function renderWall(order,info,tot,carry,locked){
     return `<div class="prow${order.length&&i<3?` pod t${i+1}`:''}"><span class="rk">${i+1}</span><span class="pnm"><b>${esc(p.n)}${p.fam?'<span class="fam-t">FAMILY</span>':''}${badgeHtml(bdW,(p.fam?'f:':'o:')+p.n)}</b><small>${p.g?Math.round(p.w/p.g*100)+'% · '+p.w+'/'+p.g+' right':'no games yet'} · won ${gbp(p.won)}${p.free?(HR[p.n]?' · no stake: '+hypTxt(HR[p.n])+' if staked':' · no stake'):''}</small></span><span class="fm">${dots}</span><span class="net ${net>=0?'pos':'neg'}">${gbp(net)}</span></div>`}).join('');
   const nine=nineList().reduce((a,m)=>a+m.nine.length,0);
   const sched=S.matches.filter(m=>m.sessionId&&S.sessions.some(x=>x.id===m.sessionId)).length;
-  const side=`<div class="side"><div class="sp on" data-p="0"><h3>Leaderboard · ${list.length} player${list.length===1?'':'s'}</h3><div class="plist">${prow||'<div class="msg">No results yet</div>'}</div>${wallSpark(order,info)}</div>${wallPanels(order,info,carry,up,ppl,bdW)}<div class="dots"><i class="on"></i><i></i><i></i><i></i></div></div>`;
+  const side=`<div class="side"><h3>Leaderboard · ${list.length} player${list.length===1?'':'s'}</h3><div class="plist">${prow||'<div class="msg">No results yet</div>'}</div></div>`;
   // ticker
   const rec=[...order].reverse().slice(0,6).map(m=>{const o=info[m.id];return `<span><em>RESULT</em>${esc(m.pa)} ${esc(m.result)} ${esc(m.pb)} · ${o.rolled?'rolled over '+gbp(o.pot):'won by '+o.winners.concat(o.otherWinners||[]).map(esc).join(', ')+' ('+gbp(o.share)+' each)'}${(m.nine&&m.nine.length)?' · 🎯 NINE-DARTER':''}</span>`});
   const nxt=up.map(({m,x})=>`<span><em>NEXT</em>${ukTime(estStart(m,x).t)} ${esc(m.pa)} v ${esc(m.pb)} · pot ${gbp(info[m.id].pot)}</span>`);
@@ -1199,7 +1189,6 @@ function renderWall(order,info,tot,carry,locked){
   document.body.classList.add('wallmode');
   el.innerHTML=`<div class="wall${_anim?' anim':''}">${bar}${stats}<div class="wmain">${hero}${side}</div>${tick}</div>${ov}`;
   tickCd();
-  setPanel(wallPanel);
 }
 const picksOf0=(m,n)=>picksOfO(m,n);
 function voidMatch(id){
@@ -1304,23 +1293,6 @@ function renderBracket(){
 }
 let dismissedOv={},ovT=null;
 function dismissOv(id){dismissedOv[id]=1;render()}
-function wallSpark(order,info){
-  if(order.length<2)return '';
-  const keys={};
-  order.forEach(m=>{const o=info[m.id];o.ents.forEach(n=>keys['f:'+n]=n);namedIn(m).forEach(n=>keys['o:'+n]=n)});
-  const ser={};Object.keys(keys).forEach(k=>ser[k]=[0]);
-  order.forEach(m=>{const o=info[m.id];Object.keys(ser).forEach(k=>{
-    const n=keys[k],f=k[0]==='f',a=ser[k],prev=a[a.length-1];
-    const inn=f?o.ents.includes(n):namedIn(m).includes(n),hit=f?o.winners.includes(n):(o.otherWinners||[]).includes(n);
-    a.push(round2(prev-(inn?stakeN(m,n):0)+(inn&&hit?o.share:0)))})});
-  const fam=Object.keys(ser).filter(k=>k[0]==='f');
-  const oth=Object.keys(ser).filter(k=>k[0]==='o').sort((a,b)=>ser[b][ser[b].length-1]-ser[a][ser[a].length-1]).slice(0,3);
-  const pick=[...fam,...oth],COL=['#f0c030','#38c878','#ff5a52','#5aa9ff','#c58cff','#ff9f43'];
-  let mn=0,mx=0;pick.forEach(k=>ser[k].forEach(v=>{mn=Math.min(mn,v);mx=Math.max(mx,v)}));if(mx===mn)mx=mn+1;
-  const W=300,H=90,N=order.length,X=i=>4+(i/N)*(W-8),Y=v=>4+(mx-v)/(mx-mn)*(H-8);
-  const lines=pick.map((k,j)=>`<polyline fill="none" stroke="${COL[j%COL.length]}" stroke-width="${k[0]==='f'?3:1.8}" stroke-linejoin="round" points="${ser[k].map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`).join('');
-  return `<div class="spark"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)" stroke-dasharray="3 3"/>${lines}</svg><div class="sl">${pick.map((k,j)=>`<span><b style="background:${COL[j%COL.length]}"></b>${esc(keys[k])}</span>`).join('')}</div></div>`;
-}
 // ---- automatic daily backup (needs Chrome/Edge folder access)
 let bkDir=null,bkState='none',bkLast='',bkT=0;
 async function bkPerm(ask){try{if(!bkDir)return false;if(await bkDir.queryPermission({mode:'readwrite'})==='granted')return true;if(ask)return (await bkDir.requestPermission({mode:'readwrite'}))==='granted'}catch(e){}return false}
@@ -1422,41 +1394,15 @@ function renderMine(info){
   <div class="tiles">${tile('Games played',g)}${tile('Correct',h,pct(h,g)+' hit rate')}${tile('Staked',gbp(st))}${tile('Won',gbp(won))}${tile('Net',gbp(round2(won-st)))}${tile('Picks still to make',miss)}</div>
   <div class="scroll"><table><tr><th>When</th><th>Match</th><th>Round</th><th>Pick</th><th>Result</th><th>Outcome</th></tr>${rows||'<tr><td colspan="6" class="msg">No matches yet.</td></tr>'}</table></div>`;
 }
-function wallPanels(order,info,carry,up,ppl,bdW){
-  let staked=0,paid=0,rolls=0,run=0,maxRun=0,maxPot=0,maxPotM=null;const res={};
-  order.forEach(m=>{const o=info[m.id];staked=round2(staked+stakeOf(m)*payCount(m,o.ents));if(o.rolled){rolls++;run++;maxRun=Math.max(maxRun,run)}else{run=0;paid=round2(paid+o.pot)}if(o.pot>maxPot){maxPot=o.pot;maxPotM=m}res[m.result]=(res[m.result]||0)+1});
-  const pl=Object.values(ppl).filter(x=>x.g>=3).sort((a,b)=>b.w/b.g-a.w/a.g||b.g-a.g)[0];
-  const fire=Object.keys(bdW).filter(k=>bdW[k].fire).sort((a,b)=>bdW[b].fire-bdW[a].fire)[0];
-  const topRes=Object.keys(res).sort((a,b)=>res[b]-res[a])[0];
-  const nine=nineList().reduce((a,m)=>a+m.nine.length,0);
-  const T=(v,k)=>`<div><b>${v}</b><span>${k}</span></div>`;
-  const p1=`<div class="sp" data-p="1"><h3>Highlights</h3><div class="hlg">${T(gbp(staked),'staked by everyone')}${T(gbp(paid),'paid out')}${T(rolls+(maxRun>1?' (best run '+maxRun+')':''),'rollovers')}${T(gbp(maxPot),'biggest pot'+(maxPotM?' · '+esc(short(maxPotM.pa))+' v '+esc(short(maxPotM.pb)):''))}${T(pl?Math.round(pl.w/pl.g*100)+'%':'–','best hit rate'+(pl?' · '+esc(pl.n):''))}${T(fire?'🔥 '+bdW[fire].fire:'–','hottest streak'+(fire?' · '+esc(fire.slice(2)):''))}${T(topRes||'–','most common result')}${T('🎯 '+nine,'nine-darters')}${T('🎯 '+t170N(),'170 checkouts')}</div></div>`;
-  const rec=[...order].reverse().slice(0,7).map(m=>{const o=info[m.id],w=[...o.winners,...(o.otherWinners||[])];return `<div><span>${esc(short(m.pa))} <b>${esc(m.result)}</b> ${esc(short(m.pb))}</span><span>${w.length?esc(w.slice(0,3).join(', '))+(w.length>3?' +'+(w.length-3):'')+' · '+gbp(o.share):'rolled '+gbp(o.pot)}</span></div>`}).join('')||'<div><span>No results yet</span><span></span></div>';
-  const nx=up.slice(0,5).map(({m,x})=>`<div><span>${ukTime(estStart(m,x).t)} · ${esc(short(m.pa))} v ${esc(short(m.pb))}</span><span>pot ${gbp(info[m.id].pot)}</span></div>`).join('');
-  const p2=`<div class="sp" data-p="2"><h3>Latest results</h3><div class="rl">${rec}</div><h3 style="margin-top:.4em">Coming up</h3><div class="rl">${nx||'<div><span>Nothing scheduled</span><span></span></div>'}</div></div>`;
-  const prg=ROUNDS.map(r=>{const t=S.matches.filter(m=>m.round===r&&!m.void).length,d=S.matches.filter(m=>m.round===r&&m.done&&!m.void).length;return `<div class="prg"><span>${esc(r)}</span><span class="bar2"><i style="width:${t?Math.round(d/t*100):0}%"></i></span><span>${d}/${t}</span></div>`}).join('');
-  const nr=ROUNDS.length,from=Math.max(0,nr-3),cols=[];
-  for(let r=from;r<nr;r++){const c=[];for(let i=0;i<NODES[r];i++)c.push(brBox(matchAt(r,i),r,i));cols.push(`<div class="brc"><h5>${esc(ROUNDS[r])}</h5><div class="brcol">${c.join('')}</div></div>`)}
-  const p3=`<div class="sp" data-p="3"><h3>Tournament progress</h3>${prg}<h3 style="margin-top:.4em">The business end</h3><div class="mini">${cols.join('')}</div></div>`;
-  return p1+p2+p3;
-}
-let wallPanel=0;
+// Size the leaderboard so every player shows at once, without scrolling
 function fitPlist(){
-  const pl=document.querySelector('.wall .plist');
-  if(!pl||pl.querySelector('.pscr')||!pl.clientHeight)return;
-  if(pl.scrollHeight>pl.clientHeight+2){
-    const inner=pl.innerHTML,dur=Math.max(14,pl.children.length*3);
-    pl.innerHTML=`<div class="pscr" style="animation-duration:${dur}s;animation-delay:-${(((Date.now()-wallT0)/1000)%dur).toFixed(1)}s">${inner}${inner}</div>`;
-  }
+  const pl=document.querySelector('.wall .plist');if(!pl)return;
+  pl.style.fontSize='';if(innerWidth<=1000||!pl.clientHeight)return;
+  const over=()=>pl.scrollHeight>pl.clientHeight+1;
+  let lo=.3,hi=1.5;pl.style.fontSize=hi+'em';if(!over())return;
+  for(let i=0;i<9;i++){const mid=(lo+hi)/2;pl.style.fontSize=mid+'em';if(over())hi=mid;else lo=mid}
+  pl.style.fontSize=lo+'em';
 }
-function setPanel(i){
-  const sps=document.querySelectorAll('.wall .sp');if(!sps.length)return;
-  wallPanel=i%sps.length;
-  sps.forEach((e,k)=>e.classList.toggle('on',k===wallPanel));
-  document.querySelectorAll('.wall .dots i').forEach((e,k)=>e.classList.toggle('on',k===wallPanel));
-  fitPlist();
-}
-setInterval(()=>{try{if(S.ui.view==='wall'&&!document.hidden)setPanel(wallPanel+1)}catch(e){}},20000);
 function settleMsg(m,result){
   const win=[...S.names.filter(n=>m.entrants[n]&&!isFreeFor(m,n)&&picksOf(m,n).includes(result)),...namedIn(m).filter(n=>picksOfO(m,n).includes(result))];
   let t='Settle '+m.pa+' v '+m.pb+' as '+result+'?\n\n'+(win.length?'Picked '+result+': '+win.join(', '):'Nobody picked '+result+' – the pot rolls over (unless you added manual winners)');
@@ -2682,13 +2628,13 @@ function fitWall(){
     let lo=9,hi=Math.max(14,Math.min(innerWidth/38,innerHeight/22));
     w.style.fontSize=hi+'px';
     if(over()){for(let i=0;i<9;i++){const mid=(lo+hi)/2;w.style.fontSize=mid+'px';if(over())hi=mid;else lo=mid}w.style.fontSize=lo+'px'}
+    fitPlist();
   }catch(e){}
   _fitBusy=false;
 }
 let _fitT=null;const fitSoon=()=>{clearTimeout(_fitT);_fitT=setTimeout(fitWall,120)};
 addEventListener('resize',fitSoon);
 if(typeof renderWall==='function'){const _rw=renderWall;renderWall=function(){const r=_rw.apply(this,arguments);fitWall();return r}}
-if(typeof setPanel==='function'){const _sp=setPanel;setPanel=function(){const r=_sp.apply(this,arguments);fitSoon();return r}}
 setInterval(()=>{try{if(S.ui.view==='wall'&&!document.hidden)fitWall()}catch(e){}},5000);
 
 /* ===== Change my PIN + built-in guide ===== */
@@ -2739,7 +2685,7 @@ function showGuide(){
    <li><b>Locking:</b> turn on Lock picks when a session starts (Settings, Pre-flight). Use Close betting on a single match if a game starts early or late.</li>
    <li><b>Players:</b> Settings, Players on desktop, or Me, Players on the phone. Add or remove people, tick no stake, create logins, reset PINs and tick admin.</li>
    <li><b>Mistakes:</b> Reopen a match, Undo last change (desktop), Void match (refunds), Player withdrew, and the Change log in Settings.</li>
-   <li><b>Wallboard:</b> open the Wallboard tab (or add #wall to the address) and go full screen. Press Picks &amp; settle, or click the players, to enter picks and settle from there.</li>
+   <li><b>Wallboard:</b> open the Wallboard tab (or add #wall to the address) and go full screen. Click one player to choose just their score, or press Picks &amp; settle to see everyone and settle the match.</li>
    <li><b>Updating the app:</b> upload the new darts-family-pot.html to the GitHub repo with the same name, wait a minute, then reload.</li>
    <li>Keep the master Admin PIN private. Never post a PIN in a group chat.</li></ul>`;
   openOv2(`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">📖 Guide</h2><button class="ghost small" onclick="closeOv2()">✕ Close</button></div>${P}${adm?A:''}`);
@@ -2812,10 +2758,35 @@ function wallPicks(id){
   const m=S.matches.find(x=>x.id===id);if(!m)return;
   ws={id,res:m.result||'',ask:''};openOv2('<div id="wsBox"></div>');document.querySelector('#ov2 .ov2box').classList.add('wide');wsDraw();
 }
+function wallPick1(id,n){
+  if(!wallCan()||!S.matches.some(x=>x.id===id))return;
+  ws={id,who:n,res:'',ask:''};openOv2('<div id="wsBox"></div>');document.querySelector('#ov2 .ov2box').classList.add('wide','one');wsDraw();
+}
+// One player: only the scores they can choose
+function wsDraw1(box,m){
+  const n=ws.who,o=compute().info[m.id],fam=S.names.includes(n),lk=lockedPicks(m);
+  const rl=o.excluded.includes(n)||(o.lockedNow||[]).includes(n),inn=!!m.entrants[n];
+  const cols=pickMap(m,o).cols,cur=mobCur(m,n);
+  let body;
+  if(!fam)body='<div class="warnbox">This player is no longer in the pot.</div>';
+  else if(rl)body='<div class="warnbox">🔒 Rollover lock – they can bet again once a rollover has been won.</div>';
+  else if(lk)body=`<div class="warnbox">🔒 ${m.closed?'Betting is closed on this game.':'Picks are locked – the session has started.'}</div>`;
+  else if(!inn)body=`<div class="warnbox">Sitting this one out. <button class="small" onclick="wsIn('${jsq(esc(n))}',true)">Put them in</button></div>`;
+  else body=cur.map((v,k)=>`${cur.length>1?`<h3>Go ${k+1}</h3>`:''}<div class="wsr" style="--n:${m.ft}">${cols.map(c=>{const q=c.split('-').map(Number),w=q[0]>q[1];return `<button class="${w?'a':'b'} ${v===c?'on':''}" onclick="wsPick1(${k},'${c}')">${c}<small>${esc(short(w?m.pa:m.pb))}</small></button>`}).join('')}</div>`).join('')
+    +(cur.some(Boolean)?`<div class="wsb"><button class="ghost small" onclick="wsClear1()">Clear pick</button></div>`:'');
+  box.innerHTML=`<div class="wsh"><h2>${esc(n)}</h2><span class="msg" style="margin:0;flex:1">${esc(m.pa)} v ${esc(m.pb)}</span><button class="ghost small" onclick="closeOv2()">✕ Close</button></div>${body}`;
+}
+function wsPick1(k,c){
+  const n=ws.who,id=ws.id;wsPick(n,k,c);
+  const m=S.matches.find(x=>x.id===id);
+  if(m&&mobCur(m,n)[k]===c&&mobCur(m,n).every(Boolean)){closeOv2();ws=null;toast('✅ '+n+': '+mobCur(m,n).join(' & '))}
+}
+function wsClear1(){const n=ws.who,g=goesOf(S.matches.find(x=>x.id===ws.id));for(let k=0;k<g;k++)wsPick(n,k,'')}
 function wsDraw(){
   const box=document.getElementById('wsBox');if(!box||!ws)return;
   const m=S.matches.find(x=>x.id===ws.id);
   if(!m||m.done||m.void){closeOv2();ws=null;toast('That match has already been settled');return}
+  if(ws.who)return wsDraw1(box,m);
   const id=m.id,o=compute().info[id],lk=lockedPicks(m),g=goesOf(m),ls=lastSettled();
   if(ws.ask){
     const u=ws.ask==='undo';
