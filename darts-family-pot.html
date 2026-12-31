@@ -354,6 +354,20 @@
   #statsPage tr.frow td{background:#ffcf3a40;color:var(--text);font-weight:600}
   #statsPage tr.frow td:first-child{box-shadow:inset .25em 0 0 #ffcf3a}
   #statsPage tr.frow .pos,#statsPage tr.frow .neg{color:var(--text)}
+  .wall .wpk{margin-left:auto;font-size:.8em;padding:.4em 1em;border-radius:99px}
+  .wall .fam.can{cursor:pointer}.wall .fam.can:hover .ft{border-color:var(--accent)}
+  #ov2 .ov2box.wide{max-width:min(1100px,96vw);max-height:94vh;font-size:clamp(14px,.55vw + .5vh,22px)}
+  .wsh{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}.wsh h2{margin:0!important}
+  .wsh select{flex:1;min-width:220px}
+  .wsg{display:grid;grid-template-columns:repeat(auto-fill,minmax(15em,1fr));gap:8px}
+  .wsp{display:flex;align-items:center;gap:8px;background:var(--p1);border:1px solid var(--line);border-radius:8px;padding:8px 10px;flex-wrap:wrap}
+  .wsp.no{border-color:var(--bad)}.wsp b{flex:1;min-width:4.5em}.wsp select{padding:6px 8px}.wsp label{margin:0;display:inline-flex}
+  .wsr{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.2em,1fr));gap:8px}
+  .wsr button{background:var(--p1);color:var(--text);border:2px solid var(--line);padding:8px 4px;line-height:1.2}
+  .wsr button.a{border-color:var(--board-red)}.wsr button.b{border-color:var(--board-green)}
+  .wsr button.on{background:var(--btn);color:var(--btntxt);border-color:var(--btn)}.wsr small{display:block;font-weight:500;opacity:.8}
+  .wsc{white-space:pre-line;border:2px solid var(--accent);border-radius:12px;padding:14px;background:var(--p1);margin-bottom:12px}
+  .wsb{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
   #ov2{position:fixed;inset:0;z-index:300;background:#000b;display:flex;align-items:center;justify-content:center;padding:14px}
   #ov2 .ov2box{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:16px 18px;max-width:560px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 10px 40px #000a}
   #ov2 h2{margin:0 0 8px;color:var(--accent)}#ov2 h3{margin:14px 0 4px;color:var(--accent);font-size:.95rem;text-transform:uppercase;letter-spacing:.08em}
@@ -1124,13 +1138,13 @@ function renderWall(order,info,tot,carry,locked){
     const chart=cols.map(c=>{const t=cnt(c),q=c.split('-').map(Number),side=q[0]>q[1]?'a':'b';
       return `<div class="col"><div class="cnt">${t||''}</div><div class="bw"><div class="bar" style="height:${t?Math.max(8,Math.round(t/mx*100)):0}%"><i class="o" style="flex:${by[c].o.length}"></i><i class="f" style="flex:${by[c].f.length}"></i></div></div><div class="sc ${side}">${c}</div><div class="nm">${by[c].f.map(esc).join(', ')}${by[c].o.length?` <span>${by[c].f.length?'+':''}${by[c].o.length} other${by[c].o.length===1?'':'s'}</span>`:''}</div></div>`}).join('');
     hero=`<div class="hero">
-      <div class="chips2"><span class="c2 hot">Next up</span><span class="c2">${esc(dayName(x.date))} · ${esc(x.label)} ${esc(x.time)}</span>${es.first?'':`<span class="c2">est. start ${ukTime(es.t)}</span>`}<span class="c2">${esc(m.round)}</span><span class="c2">First to ${ft}</span></div>
+      <div class="chips2"><span class="c2 hot">Next up</span><span class="c2">${esc(dayName(x.date))} · ${esc(x.label)} ${esc(x.time)}</span>${es.first?'':`<span class="c2">est. start ${ukTime(es.t)}</span>`}<span class="c2">${esc(m.round)}</span><span class="c2">First to ${ft}</span>${wallCan()?`<button class="wpk" onclick="wallPicks('${m.id}')">✏️ Picks &amp; settle</button>`:''}</div>
       <div class="cd" data-first="${es.first?1:0}" data-cd="${new Date(es.t).toISOString()}"><small>${es.first?'Session starts in':'Estimated start in'}</small><b>--</b></div>
       <div class="banner"><div class="pn a"><small>${m.seed?'Seed '+m.seed:'&nbsp;'}</small><b>${esc(m.pa)}</b>${nickH(m.pa)}</div>
         <div class="mid"><small>Pot</small><b>${gbp(o.pot)}</b>${carry>0?`<em>+ ${gbp(carry)} rollover</em>`:`<em>${stakeTbd(m)?'Stake TBC':gbp(stakeOf(m))+' each'}</em>`}</div>
         <div class="pn b"><small>&nbsp;</small><b>${esc(m.pb)}</b>${nickH(m.pb)}</div></div>
       <div class="sub2"><span><b>${fam+oth}</b> players</span>${carry>0?`<span>Winner takes <b>${gbp(round2(o.pot+carry))}</b></span>`:''}${noPick?`<span><b>${noPick}</b> still to pick</span>`:''}${m.note?`<span>📝 ${esc(m.note)}</span>`:''}</div>
-      <div class="fam">${famTiles}</div>
+      <div class="fam${wallCan()?' can':''}"${wallCan()?` onclick="wallPicks('${m.id}')" title="Click to enter picks or settle"`:''}>${famTiles}</div>
       <div class="back"><i class="ba" style="width:${pa}%">${esc(short(m.pa))} ${pa}%</i><i class="bb" style="width:${100-pa}%">${100-pa}% ${esc(short(m.pb))}</i></div>
       <div class="chart">${chart}</div>
       <div class="legend"><span><b style="background:var(--accent)"></b>Players</span></div>
@@ -1443,13 +1457,14 @@ function setPanel(i){
   fitPlist();
 }
 setInterval(()=>{try{if(S.ui.view==='wall'&&!document.hidden)setPanel(wallPanel+1)}catch(e){}},20000);
-function confirmSettle(m,result){
+function settleMsg(m,result){
   const win=[...S.names.filter(n=>m.entrants[n]&&!isFreeFor(m,n)&&picksOf(m,n).includes(result)),...namedIn(m).filter(n=>picksOfO(m,n).includes(result))];
   let t='Settle '+m.pa+' v '+m.pb+' as '+result+'?\n\n'+(win.length?'Picked '+result+': '+win.join(', '):'Nobody picked '+result+' – the pot rolls over (unless you added manual winners)');
   {const fh=S.names.filter(n=>m.entrants[n]&&isFreeFor(m,n)&&picksOf(m,n).includes(result));if(fh.length)t+='\n\nCorrect but no stake, so not paid: '+fh.join(', ')}
   if(stakeTbd(m))t+='\n\n⚠ No stake is set for '+m.round+', so the pot is £0.00.';
-  return confirm(t);
+  return t;
 }
+function confirmSettle(m,result){return confirm(settleMsg(m,result))}
 function settle(id){
   const m=S.matches.find(x=>x.id===id);
   if(!m.result){alert('Pick the final score first');return}
@@ -1557,6 +1572,11 @@ function compute(){
   return {tot,info,carry,locked:[...locked],order,otherTot};
 }
 
+function heatHtml(m,o){
+  const pm=pickMap(m,o),cnt=c=>pm.by[c].f.length+pm.by[c].o.length,mxc=Math.max(1,...pm.cols.map(cnt));
+  const unp=m.done?[]:[...o.ents.filter(n=>!picksOf(m,n).length),...namedIn(m).filter(n=>!picksOfO(m,n).length)];
+  return `<div class="heat"><span class="hl">Pick spread</span>${pm.cols.map(c=>{const t=cnt(c),names=[...pm.by[c].f,...pm.by[c].o];return `<div class="hc ${t?'':'z'}" style="--i:${(t/mxc).toFixed(2)}" title="${esc(names.join(', ')||'nobody')}"><b>${c}</b><i>${t||'–'}</i></div>`}).join('')}${unp.length?`<span class="un">⚠ Still to pick: ${unp.slice(0,5).map(esc).join(', ')}${unp.length>5?' +'+(unp.length-5)+' more':''}</span>`:''}</div>${m.note?`<div class="mnote">📝 ${esc(m.note)}</div>`:''}`;
+}
 function matchHtml(m,o,carry){
   if(!m.done&&!m.void){const _n=nextMatches()[0];if(!_n||_n.m.id!==m.id)carry=0}   // rollover shows only on the next match in running order
   const key='m:'+m.id,min=isCol(key,false);
@@ -1593,9 +1613,7 @@ function matchHtml(m,o,carry){
       <span class="n">${esc(n)}</span>${isFreeFor(m,n)?`<span class="tag" title="Takes part without paying a stake and is not paid out">no stake${fwin?' · correct, not paid':''}</span>`:''}
       ${out?'<span class="tag lock">🔒 rollover lock</span>':`<select ${(!inn||m.done||pk)?'disabled':''} onchange="upd('${m.id}',x=>{x.picks['${jsq(esc(n))}']=this.value;(x.pt=x.pt||{})['${jsq(esc(n))}']=Date.now()})">${scoreOpts(m,m.picks[n]||'')}</select>${[1,2].slice(0,goesOf(m)-1).map(k=>`<select title="Go ${k+1}" ${(!inn||m.done||pk)?'disabled':''} onchange="upd('${m.id}',x=>{x.extra=x.extra||{};(x.extra['${jsq(esc(n))}']=x.extra['${jsq(esc(n))}']||[])[${k-1}]=this.value;(x.pt=x.pt||{})['${jsq(esc(n))}']=Date.now()})">${scoreOpts(m,((m.extra&&m.extra[n])||[])[k-1]||'')}</select>`).join('')}${ptStamp(m,n)}`}
     </div>`}).join('');
-  const pm=pickMap(m,o),cnt=c=>pm.by[c].f.length+pm.by[c].o.length,mxc=Math.max(1,...pm.cols.map(cnt));
-  const unp=m.done?[]:[...o.ents.filter(n=>!picksOf(m,n).length),...namedIn(m).filter(n=>!picksOfO(m,n).length)];
-  const heat=`<div class="heat"><span class="hl">Pick spread</span>${pm.cols.map(c=>{const t=cnt(c),names=[...pm.by[c].f,...pm.by[c].o];return `<div class="hc ${t?'':'z'}" style="--i:${(t/mxc).toFixed(2)}" title="${esc(names.join(', ')||'nobody')}"><b>${c}</b><i>${t||'–'}</i></div>`}).join('')}${unp.length?`<span class="un">⚠ Still to pick: ${unp.slice(0,5).map(esc).join(', ')}${unp.length>5?' +'+(unp.length-5)+' more':''}</span>`:''}</div>${m.note?`<div class="mnote">📝 ${esc(m.note)}</div>`:''}`;
+  const pm=pickMap(m,o),heat=heatHtml(m,o);
   const potTot=round2(o.pot+((m.done||m.void)?0:(carry||0)));
   const wrows=pm.cols.map(c=>{const f=pm.by[c].f.filter(n=>!isFreeFor(m,n)),ff=pm.by[c].f.filter(n=>isFreeFor(m,n)),oo=[...new Set([...pm.by[c].o,...(m.otherWinners||[])])],n=f.length+oo.length,q=c.split('-').map(Number);
     return `<tr><td><b>${c}</b> ${esc(short(q[0]>q[1]?m.pa:m.pb))}</td><td>${[...f,...oo].map(esc).join(', ')||'<span class="msg" style="margin:0">nobody</span>'}${ff.length?` <span class="msg" style="margin:0">· ${ff.map(esc).join(', ')} (no stake, not paid)</span>`:''}</td><td class="num">${n?gbp(round2(potTot/n))+' each':'rolls over '+gbp(potTot)}</td></tr>`}).join('');
@@ -2076,7 +2094,9 @@ const emailOf=(n,v)=>slugOf(n)+(v>1?'-'+v:'')+'@dartspot.example.com';
 const HOSTED=/^https?:$/.test(location.protocol);
 let cloud={on:false,state:'off',rev:0,sdk:null,db:null,au:null,ref:null,unsubs:[],busy:false,again:false,last:'',err:'',picks:{},pub:{names:[],logins:{},uids:{},vers:{},admins:{}},deferred:null,defRender:false};
 let me={in:false,admin:false,name:'',slug:''};
-let MOB=(window.innerWidth<700)||location.hash==='#m';
+// innerWidth is wrong on phones when the page is wider than the screen, so ask the media query instead
+const isPhone=()=>window.matchMedia?matchMedia('(max-width:699px)').matches:window.innerWidth<700;
+let MOB=isPhone()||location.hash==='#m';
 try{const v=localStorage.getItem('darts-cloud');cloud.on=(v==='1')||(v===null&&HOSTED)}catch(e){cloud.on=HOSTED}
 function applyMob(){document.body.classList.toggle('mob',!!MOB)}
 applyMob();
@@ -2169,7 +2189,7 @@ async function cloudStart(usr){
     try{const ad=await fs.getDoc(fs.doc(cloud.db,'admins',usr.uid));if(ad.exists())me.admin=true}catch(e){}
   }
   if(me.admin)await loadPublic();
-  MOB=!me.admin||window.innerWidth<700||location.hash==='#m';applyMob();
+  MOB=!me.admin||isPhone()||location.hash==='#m';applyMob();
   hideLogin();
   cloud.ref=fs.doc(cloud.db,'pot','main');
   const snap=await fs.getDoc(cloud.ref);
@@ -2292,7 +2312,7 @@ function queueCloud(){if(!cloud.on||!me.admin)return;clearTimeout(cloudTimer);cl
 async function cloudToggle(on){
   cloud.on=on;try{localStorage.setItem('darts-cloud',on?'1':'0')}catch(e){}
   if(on){await cloudInit()}
-  else{try{cloud.unsubs.forEach(u=>u())}catch(e){}cloud.unsubs=[];cloud.ref=null;cloud.state='off';me={in:false,admin:false,name:'',slug:''};MOB=window.innerWidth<700||location.hash==='#m';applyMob();cloudStatus();render()}
+  else{try{cloud.unsubs.forEach(u=>u())}catch(e){}cloud.unsubs=[];cloud.ref=null;cloud.state='off';me={in:false,admin:false,name:'',slug:''};MOB=isPhone()||location.hash==='#m';applyMob();cloudStatus();render()}
 }
 async function adminSetAdmin(name,on){
   if(!me.super){alert('Only the Admin login can change who is an admin');return}
@@ -2373,6 +2393,29 @@ setInterval(()=>{
   .mchip small{opacity:.7;margin-left:4px}
   .mwin{background:linear-gradient(135deg,#f0c030,#e08a1e);color:#1a1a1a;border-radius:14px;padding:14px;margin-bottom:12px;font-weight:700;cursor:pointer;box-shadow:0 4px 18px rgba(240,192,48,.35)}
   .mwin small{display:block;font-weight:500;opacity:.75;margin-top:4px}
+  /* phone version uses the main page's look */
+  body.mob #mobPage .top{padding:12px 12px 14px;margin:0 0 12px;gap:10px;align-items:center}
+  body.mob #mobPage .brand{gap:10px;flex:1;min-width:0}body.mob #mobPage .brand svg{width:42px;height:42px}
+  body.mob #mobPage h1{font-size:1.2rem;margin:0}body.mob #mobPage .brand small{color:var(--muted);font-size:.75rem;display:block}
+  body.mob #mobPage .top .chips{flex-basis:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  body.mob #mobPage .top .chip{padding:5px 7px;font-size:.62rem;white-space:nowrap}body.mob #mobPage .top .chip b{font-size:.92rem}
+  body.mob #mobPage .top .chip.warn{grid-column:1/-1;white-space:normal}
+  .mcard{box-shadow:0 2px 14px var(--shadow);border-top:2px solid var(--cardtop);border-radius:12px}
+  .mcard h3,.mcard h2{font-size:.95rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:0 0 6px}
+  .mcard.tight{padding:12px 8px}.mcard.tight td,.mcard.tight th{padding-left:4px;padding-right:4px}
+  body.mob .day{margin:0 0 12px}body.mob .daybody{padding:2px 8px 10px}body.mob .dayhead{position:static}
+  body.mob .mc .mscore{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);cursor:default}
+  body.mob .mc .mp{padding:10px 8px}body.mob .mc .mp b{font-size:1rem;overflow-wrap:anywhere}body.mob .mc .mp .nk{font-size:.7rem}
+  body.mob .mc .mp.b{text-align:right;border-left:none;border-right:5px solid var(--board-green)}
+  body.mob .mc .mmid{min-width:84px;padding:8px}
+  body.mob .mc .heat{padding:8px;gap:4px}body.mob .mc .heat .hl{flex-basis:100%}body.mob .mc .heat .hc{min-width:0;flex:0 0 calc(20% - 4px);padding:2px}body.mob .mc .heat .un{margin-left:0}
+  body.mob .mc .msec{padding:10px}body.mob .mc .msec select{width:100%;font-size:1.05rem;padding:11px;margin-top:6px}
+  .minfo{padding:7px 10px;border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
+  body.mob .mtabs{gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:6}
+  body.mob .mtabs button{border-radius:14px;padding:5px 0;font-size:.66rem;min-width:0;box-shadow:none}body.mob .mtabs button span{font-size:1.15rem}
+  body.mob .mtabs button.on{background:var(--btn);color:var(--btntxt)}
+  body.mob .sgrid{grid-template-columns:minmax(0,1fr)}body.mob .sbox{overflow-x:auto}body.mob .tile{flex:1 1 40%;min-width:0}
+  .mboard td:first-child .tag{white-space:normal;display:block;width:fit-content;margin-top:3px;font-size:.66rem;border-radius:10px;line-height:1.25}
   .mnote{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:10px;color:var(--muted);font-size:.85rem;margin-bottom:12px}
   `;document.head.appendChild(st);
   const p=document.createElement('div');p.id='mobPage';document.body.appendChild(p);
@@ -2443,7 +2486,7 @@ function mobPicks(info,who,carry){
   const allIds=Object.keys(cnt),closedN=allIds.filter(i=>mobDayShut(i)).length;
   h+=`<div class="mcard" style="display:flex;gap:8px;justify-content:space-between;align-items:center;padding:8px 12px"><small>${allIds.length} session${allIds.length===1?'':'s'} · ${closedN} minimised</small><button class="ghost small" onclick="mobDaysAll(${closedN<allIds.length?'true':'false'})">${closedN<allIds.length?'▸ Minimise all days':'▾ Expand all days'}</button></div>`;
   list.forEach(({m,x})=>{
-    if(x.id!==last){if(last)h+='</div>';last=x.id;const sh=mobDayShut(x.id);h+=`<div class="mday" style="cursor:pointer" onclick="mobDayTog('${x.id}')">${sh?'▸':'▾'} ${esc(dayName(x.date))} · ${esc(x.label)} ${esc(x.time)} (${esc(x.round)})${sh?` <small>· ${cnt[x.id]} match${cnt[x.id]===1?'':'es'}</small>`:''}</div><div${sh?' style="display:none"':''}>`}
+    if(x.id!==last){if(last)h+='</div></div>';last=x.id;const sh=mobDayShut(x.id);h+=`<div class="day"><div class="dayhead" onclick="mobDayTog('${x.id}')"><div><span class="chev">${sh?'▸':'▾'}</span><b>${esc(dayName(x.date))}</b> · ${esc(x.label)} ${esc(x.time)}</div><div class="msg" style="margin:0"><span class="tag">${esc(x.round)}</span> ${cnt[x.id]} match${cnt[x.id]===1?'':'es'}</div></div><div class="daybody"${sh?' style="display:none"':''}>`}
     const o=info[m.id]||{},inn=fam?!!m.entrants[who]:namedIn(m).includes(who);
     const rl=fam&&(o.lockedNow||[]).includes(who),lk=lockedPicks(m);
     const cur=mobCur(m,who),es=estStart(m,x);
@@ -2461,29 +2504,39 @@ function mobPicks(info,who,carry){
     const got=inn&&!rl&&cur.some(Boolean);
     const admbtn=me.admin?(m.closed?`<button class="ghost small" style="margin-top:8px" onclick="closeBetting('${m.id}',false)">Reopen betting</button>`:(!lk?`<button class="ghost small" style="margin-top:8px" onclick="closeBetting('${m.id}',true)">🔒 Close betting</button>`:'')):'';
     const admSet=me.admin?`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><label style="font-size:.8rem;color:var(--muted)">Final score (${esc(short(m.pa))}-${esc(short(m.pb))}) · admin</label><div style="display:flex;gap:8px;align-items:center;margin-top:4px"><select style="flex:1" onchange="upd('${m.id}',x=>x.result=this.value)">${scoreOpts(m,m.result)}</select><button class="small" onclick="settle('${m.id}')">Settle match</button></div><div style="display:flex;gap:8px;margin-top:6px"><button class="ghost small" onclick="voidMatch('${m.id}')">Void match</button></div></div>`:'';
-    h+=`<div class="mcard"><h3>${esc(m.pa)} v ${esc(m.pb)}</h3><div class="sub2">${esc(m.round)} · first to ${m.ft} · stake ${(S.free||{})[who]?'£0.00 (takes part, not paid out)':gbp(stakeOf(m))}${first&&carry>0?' · 🔥 rollover '+gbp(carry):''}${es?' · est '+esc(ukTime(es.t)):''} ${got?'· <span class="pos">✅ picked'+(m.pt&&m.pt[who]?' '+ptShort(m.pt[who]):'')+'</span>':(inn&&!dis?'· <span class="neg">⚠ no pick yet</span>':'')}</div>${state}${sel}${dis?'':`<button class="ghost small" style="margin-top:6px" onclick="autoPickOne('${m.id}')">🎲 ${got?'Re-roll':'Auto pick'}</button>`}${chips}${admbtn}${admSet}</div>`;
+    h+=`<div class="match mc">${mobScore(m,o)}<div class="minfo">Stake ${(S.free||{})[who]?'£0.00 (takes part, not paid out)':gbp(stakeOf(m))}${first&&carry>0?' · 🔥 rollover '+gbp(carry):''}${es?' · est '+esc(ukTime(es.t)):''} ${got?'· <span class="pos">✅ picked'+(m.pt&&m.pt[who]?' '+ptShort(m.pt[who]):'')+'</span>':(inn&&!dis?'· <span class="neg">⚠ no pick yet</span>':'')}</div>${heatHtml(m,o)}
+      <div class="msec"><h4>${me.admin?esc(who)+'’s pick':'Your pick'}</h4>${state}${sel}${dis?'':`<button class="ghost small" style="margin-top:6px" onclick="autoPickOne('${m.id}')">🎲 ${got?'Re-roll':'Auto pick'}</button>`}${chips}${admbtn}${admSet}</div></div>`;
     first=false;
   });
-  if(last)h+='</div>';
+  if(last)h+='</div></div>';
   {const seen=new Set(),tb=[];nextMatches().forEach(({m,x})=>{if((m.pa==='TBC'||m.pb==='TBC')&&!cnt[x.id]&&!seen.has(x.id)){seen.add(x.id);tb.push(x)}});
    if(tb.length)h+=`<div class="mday" style="opacity:.7">Coming up · players not known yet</div>`+tb.map(x=>{const n=S.matches.filter(q=>q.sessionId===x.id&&!q.done&&!q.void).length;return `<div class="mcard" style="opacity:.55"><b>${esc(dayName(x.date))} · ${esc(x.label)} ${esc(x.time)}</b> <small>(${esc(x.round)})</small><div class="sub2">${n} game${n===1?'':'s'} · picks open once the players are known</div></div>`}).join('')}
   return h;
+}
+// Same score banner as the main page's match cards
+function mobScore(m,o){
+  const n=o.ents.length+othersOf(m);
+  return `<div class="mscore"><div class="mp a"><small>${m.seed?'Seed '+m.seed:'&nbsp;'}</small><b>${esc(m.pa)}</b>${nickH(m.pa)}</div>
+    <div class="mmid"><span class="tag">first to ${m.ft}</span>${m.done&&!m.void?`<span class="mres">${esc(m.result)}</span>`:'<span class="mvs">v</span>'}<div class="mpot"><span class="pot">${gbp(o.pot)}</span> pot</div><div class="mpl">👥 ${n}</div></div>
+    <div class="mp b"><small>&nbsp;</small><b>${esc(m.pb)}</b>${nickH(m.pb)}</div></div>`;
 }
 function mobDayShut(id){try{return (JSON.parse(localStorage.getItem('darts-mobdays')||'[]')).includes(id)}catch(e){return false}}
 function mobDaySave(a){try{localStorage.setItem('darts-mobdays',JSON.stringify(a))}catch(e){}}
 function mobDayTog(id){let a=[];try{a=JSON.parse(localStorage.getItem('darts-mobdays')||'[]')}catch(e){}a=a.includes(id)?a.filter(x=>x!==id):[...a,id];mobDaySave(a);render()}
 function mobDaysAll(shut){if(!shut){mobDaySave([]);render();return}
   mobDaySave([...new Set(nextMatches().filter(({m})=>m.pa!=='TBC'&&m.pb!=='TBC').map(({x})=>x.id))]);render()}
-function mobBoard(order,info){
-  const r=leaderList(order,info),HR=hypRanks(order,info);
-  return `<div class="mcard">${r.map((p,i)=>{const net=round2(p.won-p.st);return `<div class="mrow"><span class="rk">${i+1}</span><span class="nm">${esc(p.n)}${nickH(p.n,'nk')}</span><span class="nt ${net>0?'pos':net<0?'neg':''}">${gbp(net)}<small>${gbp(p.won)} won · ${gbp(p.st)} in</small></span>${p.hypSt?`<span class="nk" style="flex-basis:100%;font-size:12px;opacity:.8">No stake · could have won ${gbp(p.hyp||0)} · ${HR[p.n]?hypTxt(HR[p.n]):''} if staked</span>`:''}</div>`}).join('')||'No results yet.'}</div>`;
+function mobBoard(){
+  const g=id=>document.getElementById(id).innerHTML;
+  return `<div class="mcard tight"><h2>Leaderboard</h2><table class="mboard">${g('board')}</table><div class="msg">${g('carryMsg')}</div></div>
+  <div class="mcard tight"><h2>Rules &amp; stakes</h2><table><tr><th>Round</th><th>Format</th><th class="r">Stake</th></tr>${ROUNDS.map(r=>`<tr><td>${esc(r)}</td><td>Best of ${2*RFT[r]-1} · first to ${RFT[r]}</td><td class="num">${S.roundStakes[r]==null?'TBC':gbp(S.roundStakes[r])}</td></tr>`).join('')}</table>
+  <div class="msg"><b>Rollover lock:</b> if you miss a game when the previous match was a rollover, you can't bet again until a rollover has been won.</div></div>`;
 }
 function mobResults(order,info){
   const r=[...order].reverse().slice(0,40);
   if(!r.length)return '<div class="mcard">No results yet.</div>';
   const cp=me.admin?`<div class="mcard"><button class="small" style="width:100%" onclick="copyText(daySummary());this.textContent='✅ Copied – paste into WhatsApp'">📋 Copy today's winners message</button></div>`:'';
   return cp+r.map(m=>{const o=info[m.id];const w=[...o.winners,...(o.otherWinners||[])];
-    return `<div class="mcard"><h3>${esc(m.pa)} v ${esc(m.pb)}</h3><div class="sub2">${esc(m.round)} · result <b>${esc(m.result)}</b></div>${w.length?`<span class="pos">🏆 ${w.map(esc).join(', ')} · ${gbp(o.share)} each</span>`:`<span class="neg">No winner – ${gbp(o.pot)} rolled over</span>`}${me.admin?`<div style="margin-top:8px"><button class="ghost small" onclick="if(confirm('Reopen this match? Its result and payouts are removed until you settle it again.'))upd('${m.id}',x=>{x.done=false;x.void=false;x.advance='';x.wd='';x.settledAt=0})">Reopen match</button></div>`:''}</div>`}).join('');
+    return `<div class="match mc ${m.void?'void':o.rolled?'rolled':'settled'}">${mobScore(m,o)}<div class="msec">${esc(m.round)} · ${w.length?`<span class="pos">🏆 ${w.map(esc).join(', ')} · ${gbp(o.share)} each</span>`:`<span class="neg">No winner – ${gbp(o.pot)} rolled over</span>`}<div class="mchips" style="padding:8px 0 0">${o.ents.map(n=>`<span class="pchip"><i>${esc(n)}</i>${esc(picksOf(m,n).join(' & ')||'—')}</span>`).join('')}</div>${me.admin?`<div style="margin-top:8px"><button class="ghost small" onclick="if(confirm('Reopen this match? Its result and payouts are removed until you settle it again.'))upd('${m.id}',x=>{x.done=false;x.void=false;x.advance='';x.wd='';x.settledAt=0})">Reopen match</button></div>`:''}</div></div>`}).join('');
 }
 function mobPlayers(){
   const off=S.inactive||[];
@@ -2529,14 +2582,16 @@ function renderMob(){
   const el=document.getElementById('mobPage');if(!el)return;
   const a=document.activeElement;if(a&&el.contains(a)&&/INPUT|SELECT/.test(a.tagName)&&a.id==='mqr')return;
   const {info,order,carry}=compute(),who=mobWho();
-  const tabs=[['picks','🎯','Picks'],['board','🏆','Board'],['res','📋','Results'],['me','👤','Me']];
+  const tabs=[['picks','🎯','Matches'],['res','📋','Results'],['board','🏆','Board'],['stats','📊','Stats'],['bracket','🌳','Bracket'],['me','👤','Me']];
   let body;
-  if(mobTab==='picks')body=mobPicks(info,who,carry);else if(mobTab==='board')body=mobBoard(order,info);else if(mobTab==='res')body=mobResults(order,info);else body=mobMe(info,who);
+  if(mobTab==='picks')body=mobPicks(info,who,carry);else if(mobTab==='board')body=mobBoard();else if(mobTab==='stats')body=`<div class="mcard"><h2>Stats</h2>${document.getElementById('stats').innerHTML}</div>`;else if(mobTab==='bracket'){renderBracket();body=`<div class="mcard"><h2>Bracket</h2>${document.getElementById('bracket').innerHTML}</div>`}else if(mobTab==='res')body=mobResults(order,info);else body=mobMe(info,who);
   const wins=myWins(order,info);
   const winH=wins.length?`<div class="mwin" onclick="mobSeenWins()">🏆 ${wins.map(m=>'You won '+gbp(info[m.id].share)+' on '+esc(m.pa)+' v '+esc(m.pb)+'!').join('<br>🏆 ')}<small>Tap to dismiss</small></div>`:'';
   const nx=nextMatches().filter(({m})=>m.pa!=='TBC')[0];
   const cd=nx?(()=>{const e=estStart(nx.m,nx.x);return e&&e.t?` <span class="mcd" data-t="${e.t}"></span>`:''})():'';
-  el.innerHTML=`<div class="mh"><b>🎯 Darts Pot</b>${cd}<span class="mwho">${me.admin?'Admin':esc(me.name||'')}</span><button class="thm" title="Light / dark" onclick="toggleTheme();render()">${effTheme()==='dark'?'☀️':'🌙'}</button></div><div class="mb">${winH}${body}</div><div class="mtabs">${tabs.map(([k,i,l])=>`<button class="${mobTab===k?'on':''}" onclick="mobSet('${k}')"><span>${i}</span>${l}</button>`).join('')}</div>`;
+  const keepX=[...el.querySelectorAll('.brw,.sbox')].map(e=>e.scrollLeft);
+  el.innerHTML=`<div class="top"><div class="brand">${document.querySelector('#topBar .brand svg').outerHTML}<div><h1>Family Darts <span>Pot</span></h1><small>${me.admin?'Admin':esc(me.name||'')}${cd?' ·'+cd:''}</small></div></div><button class="themebtn" title="Light / dark" onclick="toggleTheme();render()">${effTheme()==='dark'?'☀️':'🌙'}</button><div class="chips">${document.getElementById('chips').innerHTML.replace('Matches settled','Settled')}</div></div><div class="mb">${winH}${body}</div><div class="mtabs">${tabs.map(([k,i,l])=>`<button class="${mobTab===k?'on':''}" onclick="mobSet('${k}')"><span>${i}</span>${l}</button>`).join('')}</div>`;
+  el.querySelectorAll('.brw,.sbox').forEach((e,i)=>{if(keepX[i])e.scrollLeft=keepX[i]});
   tickMob();
 }
 function tickMob(){document.querySelectorAll('.mcd[data-t]').forEach(e=>{const ms=+e.dataset.t-Date.now();if(ms<=0){e.textContent='LIVE';return}const t=Math.floor(ms/1000),d=Math.floor(t/86400),h=Math.floor(t%86400/3600),m=Math.floor(t%3600/60),p=n=>String(n).padStart(2,'0');e.textContent='next in '+(d?d+'d ':'')+p(h)+':'+p(m)+':'+p(t%60)})}
@@ -2684,7 +2739,7 @@ function showGuide(){
    <li><b>Locking:</b> turn on Lock picks when a session starts (Settings, Pre-flight). Use Close betting on a single match if a game starts early or late.</li>
    <li><b>Players:</b> Settings, Players on desktop, or Me, Players on the phone. Add or remove people, tick no stake, create logins, reset PINs and tick admin.</li>
    <li><b>Mistakes:</b> Reopen a match, Undo last change (desktop), Void match (refunds), Player withdrew, and the Change log in Settings.</li>
-   <li><b>Wallboard:</b> open the Wallboard tab (or add #wall to the address) and go full screen.</li>
+   <li><b>Wallboard:</b> open the Wallboard tab (or add #wall to the address) and go full screen. Press Picks &amp; settle, or click the players, to enter picks and settle from there.</li>
    <li><b>Updating the app:</b> upload the new darts-family-pot.html to the GitHub repo with the same name, wait a minute, then reload.</li>
    <li>Keep the master Admin PIN private. Never post a PIN in a group chat.</li></ul>`;
   openOv2(`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">📖 Guide</h2><button class="ghost small" onclick="closeOv2()">✕ Close</button></div>${P}${adm?A:''}`);
@@ -2748,6 +2803,59 @@ function tickCd(){try{document.querySelectorAll('.cd[data-cd]').forEach(e=>{
 setInterval(tickCd,1000);
 document.addEventListener('click',()=>{try{if(S.ui.view==='wall'&&fileState==='needperm')reconnect()}catch(e){}});
 try{const sb=document.getElementById('settingsBody');['data','others','preflight','activity','nicks','log'].forEach(k=>{const c=document.querySelector('.card[data-card="'+k+'"]');if(c&&sb)sb.appendChild(c)})}catch(e){}
+/* ===== Wallboard: enter picks and settle without leaving it ===== */
+let ws=null; // {id, res, ask:''|'settle'|'undo'}
+const wallCan=()=>!cloud.on||!!me.admin;
+const lastSettled=()=>S.matches.filter(q=>q.done&&q.settledAt).sort((a,b)=>b.settledAt-a.settledAt)[0];
+function wallPicks(id){
+  if(!wallCan())return;
+  const m=S.matches.find(x=>x.id===id);if(!m)return;
+  ws={id,res:m.result||'',ask:''};openOv2('<div id="wsBox"></div>');document.querySelector('#ov2 .ov2box').classList.add('wide');wsDraw();
+}
+function wsDraw(){
+  const box=document.getElementById('wsBox');if(!box||!ws)return;
+  const m=S.matches.find(x=>x.id===ws.id);
+  if(!m||m.done||m.void){closeOv2();ws=null;toast('That match has already been settled');return}
+  const id=m.id,o=compute().info[id],lk=lockedPicks(m),g=goesOf(m),ls=lastSettled();
+  if(ws.ask){
+    const u=ws.ask==='undo';
+    if(u&&!ls){ws.ask='';return wsDraw()}
+    box.innerHTML=`<div class="wsh"><h2>${u?'Undo last settle?':'Check before you settle'}</h2></div><div class="wsc">${esc(u?ls.pa+' v '+ls.pb+(ls.result?' ('+ls.result+')':'')+' goes back to open and its payouts are removed until you settle it again.':settleMsg(m,ws.res))}</div>
+      <div class="wsb"><button onclick="${u?'wsUndo()':'wsSettle()'}">${u?'Yes, undo it':'✅ Yes, settle it'}</button><button class="ghost" onclick="ws.ask='';wsDraw()">← Go back</button></div>`;
+    return;
+  }
+  const sel=(n,k,v)=>`<select ${lk?'disabled':''} onchange="wsPick('${jsq(esc(n))}',${k},this.value)">${scoreOpts(m,v||'')}</select>`;
+  const fam=S.names.map(n=>{
+    if(o.excluded.includes(n)||(o.lockedNow||[]).includes(n))return `<div class="wsp"><b>${esc(n)}</b><span class="tag lock">🔒 rollover lock</span></div>`;
+    const inn=!!m.entrants[n];
+    return `<div class="wsp ${inn&&!picksOf(m,n).length?'no':''}"><label title="In this game"><input type="checkbox" ${inn?'checked':''} ${lk?'disabled':''} onchange="wsIn('${jsq(esc(n))}',this.checked)"></label><b>${esc(n)}</b>${inn?Array.from({length:g},(_,k)=>sel(n,k,k?((m.extra&&m.extra[n])||[])[k-1]:m.picks[n])).join(''):'<span class="tag">sitting out</span>'}</div>`});
+  const oth=namedIn(m).map(n=>`<div class="wsp ${picksOfO(m,n).length?'':'no'}"><b>${esc(n)}</b>${Array.from({length:g},(_,k)=>sel(n,k,((m.opicks&&m.opicks[n])||[])[k])).join('')}</div>`);
+  const cols=pickMap(m,o).cols;
+  const open=nextMatches().filter(q=>q.m.pa!=='TBC'&&q.m.pb!=='TBC');
+  box.innerHTML=`<div class="wsh"><h2>✏️ Picks &amp; settle</h2><select onchange="wallPicks(this.value)">${open.map(q=>`<option value="${q.m.id}" ${q.m.id===id?'selected':''}>${esc(dayName(q.x.date))} ${esc(q.x.time)} · ${esc(q.m.pa)} v ${esc(q.m.pb)}</option>`).join('')}</select><button class="ghost small" onclick="closeOv2()">✕ Close</button></div>
+    ${lk?`<div class="warnbox">🔒 ${m.closed?'Betting is closed on this game.':'Picks are locked – the session has started.'} <button class="small" onclick="${m.closed?`closeBetting('${id}',false)`:`upd('${id}',x=>{x.unlock=true})`}">${m.closed?'Reopen betting':'Allow late picks'}</button></div>`:''}
+    <h3>Everyone's picks</h3><div class="wsg">${fam.concat(oth).join('')}</div>
+    <h3>Final score</h3><div class="wsr">${cols.map(c=>{const q=c.split('-').map(Number),w=q[0]>q[1];return `<button class="${w?'a':'b'} ${ws.res===c?'on':''}" onclick="ws.res='${c}';wsDraw()">${c}<small>${esc(short(w?m.pa:m.pb))}</small></button>`}).join('')}</div>
+    <div class="wsb"><button ${ws.res?'':'disabled style="opacity:.5"'} onclick="ws.ask='settle';wsDraw()">Settle match${ws.res?' as '+esc(ws.res):''}</button>${ls?`<button class="ghost small" style="margin-left:auto" onclick="ws.ask='undo';wsDraw()">↩ Undo last settle (${esc(short(ls.pa))} v ${esc(short(ls.pb))})</button>`:''}</div>`;
+}
+function wsBlur(){const a=document.activeElement;if(a&&a.blur)a.blur()} // a focused box holds back live updates
+function wsPick(n,k,v){
+  const m=ws&&S.matches.find(x=>x.id===ws.id);if(!m||m.done||lockedPicks(m)){wsDraw();return}
+  wsBlur();
+  upd(m.id,x=>{
+    if(S.names.includes(n)){if(k){x.extra=x.extra||{};(x.extra[n]=x.extra[n]||[])[k-1]=v}else x.picks[n]=v}
+    else{x.opicks=x.opicks||{};(x.opicks[n]=x.opicks[n]||[])[k]=v}
+    (x.pt=x.pt||{})[n]=Date.now();if(x.lk)delete x.lk[n]});
+}
+function wsIn(n,on){wsBlur();upd(ws.id,x=>{x.entrants[n]=on})}
+function wsSettle(){
+  const m=S.matches.find(x=>x.id===ws.id),r=ws.res;if(!m||m.done||!r){wsDraw();return}
+  closeOv2();ws=null;
+  upd(m.id,x=>{x.result=r;x.done=true;x.settledAt=Date.now()});autoFill();
+}
+function wsUndo(){const l=lastSettled();ws.ask='';if(l)upd(l.id,x=>{x.done=false;x.void=false;x.advance='';x.wd='';x.settledAt=0});else wsDraw()}
+{const _r=render;render=function(){_r();const b=document.getElementById('wsBox'),a=document.activeElement;if(b&&ws&&!ws.ask&&!(a&&b.contains(a)&&a.tagName==='SELECT'))try{wsDraw()}catch(e){console.error(e)}}}
+
 try{lastJ=snapJ()}catch(e){}
 render();
 initLink();
